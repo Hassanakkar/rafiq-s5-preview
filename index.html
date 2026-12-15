@@ -541,54 +541,72 @@
       return Math.min(5, Math.max(1, Math.round(d)));
     }
 
+    function getModuleDifficulty(mod) {
+      const d = Number(mod && mod.difficulty);
+      if (!Number.isFinite(d)) return mod && mod.difficult ? 4 : 2;
+      return Math.min(5, Math.max(1, Math.round(d)));
+    }
+
+    function getFinishBeforeExamDays(customObj, fallbackDays, examDayVal) {
+      const examDay = Math.max(1, Math.round(Number(examDayVal ?? 20)));
+      const rawBefore = customObj && customObj.finishBeforeExamDays !== undefined
+        ? Number(customObj.finishBeforeExamDays)
+        : Math.max(0, examDay - Math.max(1, Math.round(Number(fallbackDays ?? 15))));
+      if (!Number.isFinite(rawBefore)) return 0;
+      return Math.max(0, Math.min(examDay - 1, Math.round(rawBefore)));
+    }
+
     function getUserModulesList() {
       const accKey = getAccountKey();
       const plan = sanitizePlanningForAccount(state.personalPlanning, accKey);
       const customMods = Array.isArray(plan.customModules) ? plan.customModules : [];
 
-      const baseList = DEFAULT_MODULES.map(m => {
-        const custom = (plan.modules && plan.modules[m.code]) || {};
+      const buildEntry = (base, custom) => {
+        const hours = Math.max(0.5, roundHalf(Number(custom.hours ?? base.hours ?? 12)));
+        const examDay = Math.max(1, Math.round(Number(custom.examDay ?? base.examDay ?? Math.max((base.days || 15) + 2, 16))));
+        const finishBeforeExamDays = getFinishBeforeExamDays(custom, base.days ?? 15, examDay);
+        const effectiveDays = Math.max(1, examDay - finishBeforeExamDays);
         const difficulty = getModuleDifficulty({
-          difficulty: custom.difficulty,
-          difficult: m.difficult
+          difficulty: custom.difficulty ?? base.difficulty,
+          difficult: base.difficult
         });
+        const rythme = Math.max(0.5, roundHalf(hours / effectiveDays));
         return {
-          ...m,
-          hours: Math.max(0.5, roundHalf(Number(custom.hours ?? m.hours))),
-          days: Math.max(1, Math.round(Number(custom.days ?? m.days))),
-          rythme: Math.max(0.5, roundHalf(Number(custom.rythme ?? m.rythme))),
+          ...base,
+          hours,
+          examDay,
+          finishBeforeExamDays,
+          days: effectiveDays,
+          rythme,
           carriedHours: roundHalf(Number(custom.carriedHours ?? 0)),
           difficulty,
-          difficult: difficulty >= 4,
-          isCustom: false
+          difficult: difficulty >= 4
         };
+      };
+
+      const baseList = DEFAULT_MODULES.map(m => {
+        const custom = (plan.modules && plan.modules[m.code]) || {};
+        return buildEntry({ ...m, isCustom: false }, custom);
       });
 
       const extraList = customMods.map(cm => {
         const custom = (plan.modules && plan.modules[cm.code]) || {};
-        const difficulty = getModuleDifficulty({
-          difficulty: custom.difficulty ?? cm.difficulty,
-          difficult: (custom.difficulty ?? cm.difficulty) >= 4
-        });
-        return {
+        return buildEntry({
           code: cm.code,
           name: cm.name,
           nameAr: cm.nameAr || cm.name,
           short: cm.short || cm.name,
           shortAr: cm.shortAr || cm.nameAr || cm.name,
-          hours: Math.max(0.5, roundHalf(Number(custom.hours ?? cm.hours ?? 10))),
-          days: Math.max(1, Math.round(Number(custom.days ?? cm.days ?? 15))),
-          rythme: Math.max(0.5, roundHalf(Number(custom.rythme ?? cm.rythme ?? 1.5))),
-          carriedHours: roundHalf(Number(custom.carriedHours ?? 0)),
-          difficulty,
-          difficult: difficulty >= 4,
+          hours: cm.hours ?? 12,
+          examDay: cm.examDay ?? 18,
+          finishBeforeExamDays: cm.finishBeforeExamDays ?? 2,
+          difficulty: cm.difficulty ?? 3,
           isCustom: true
-        };
+        }, custom);
       });
 
       return [...baseList, ...extraList];
     }
-
     function computePaceMetrics() {
       const mods = getUserModulesList();
       const sumRythme = roundHalf(mods.reduce((acc, m) => acc + m.rythme, 0));
@@ -603,7 +621,6 @@
     function buildFullSchedule() {
       const pace = computePaceMetrics();
       const mods = pace.mods;
-      const budget = roundHalf((pace.minDaily + pace.maxDaily) / 2);
       const rem = {};
       const streak = {};
       const lastDay = {};
@@ -634,18 +651,19 @@
           const r = rem[m.code];
           if (r <= 0) return;
           const daysLeft = Math.max(1, m.days - d);
-          const urgency = r / daysLeft;
+          const requiredPerDay = r / daysLeft;
+          const urgency = requiredPerDay + (d >= m.days - 1 ? 50 : 0);
           const isRatt = d === 0 && rattSet.has(m.code) ? 1 : 0;
           const restBonus = d - lastDay[m.code] >= 2 ? 1.5 : 0;
-          const fatigue = m.difficulty >= 4 && streak[m.code] >= 3 ? -3.0 : 0;
           candidates.push({
-            score: isRatt * 10 + urgency * 4 + restBonus + fatigue,
-            urgency,
+            score: isRatt * 20 + urgency * 5 + restBonus,
+            requiredPerDay,
+            daysLeft,
             m
           });
         });
 
-        candidates.sort((a, b) => b.score - a.score || b.urgency - a.urgency);
+        candidates.sort((a, b) => b.score - a.score || b.requiredPerDay - a.requiredPerDay);
 
         const chosen = [];
         const chosenCodes = new Set();
@@ -656,11 +674,21 @@
             if (chosen.length >= maxDailyMods || picked >= limit) break;
             if (chosenCodes.has(c.m.code)) continue;
             if (!predicate(c.m)) continue;
-            chosen.push(c.m);
+            chosen.push(c);
             chosenCodes.add(c.m.code);
             picked++;
           }
         };
+
+        // إعطاء الأولوية القصوى لأي مادة أوشك موعد إنهائها على الانتهاء ولم تكتمل بعد
+        candidates
+          .filter(c => c.daysLeft <= 2)
+          .forEach(c => {
+            if (chosen.length < maxDailyMods && !chosenCodes.has(c.m.code)) {
+              chosen.push(c);
+              chosenCodes.add(c.m.code);
+            }
+          });
 
         pickFromPool(m => m.difficulty >= 4, targetHard);
         pickFromPool(m => m.difficulty <= 2, targetEasy);
@@ -671,26 +699,35 @@
           continue;
         }
 
-        const weights = chosen.map(m => {
-          const daysLeft = Math.max(1, m.days - d);
-          let w = Math.max(m.rythme, rem[m.code] / daysLeft);
-          if (m.difficulty >= 4 && streak[m.code] >= 3) w = Math.min(w, 1.0);
-          return w;
-        });
-
-        const wSum = weights.reduce((a, b) => a + b, 0) || 1;
         const items = [];
         let totalH = 0;
 
-        chosen.forEach((m, i) => {
-          let alloc = Math.max(0.5, roundHalf((weights[i] / wSum) * budget));
-          if (m.difficulty >= 4 && streak[m.code] >= 3) alloc = Math.min(alloc, 1.0);
-          alloc = roundHalf(Math.min(alloc, rem[m.code]));
+        chosen.forEach(c => {
+          const m = c.m;
+          const r = rem[m.code];
+          const daysLeft = c.daysLeft;
+
+          // الالتزام أولاً بإنهاء المادة قبل وصول موعد الانتهاء المحدد
+          let alloc = r / daysLeft;
+
+          // إذا بقي أكثر من يوم، نكيّف الحصة حسب الصعوبة (مع إمكانية الوصول إلى 3h أو 3.5h أو 4h حسب الحاجة والمدة)
+          if (daysLeft > 1) {
+            const diffFactor = m.difficulty >= 4 ? 1.25 : (m.difficulty <= 2 ? 0.8 : 1.0);
+            const paceGuided = Math.max(m.rythme * diffFactor, alloc);
+            alloc = Math.min(r, paceGuided);
+          } else {
+            // في اليوم الأخير المخصص لإنهاء المادة نُنهي كل الساعات المتبقية منها
+            alloc = r;
+          }
+
+          alloc = roundHalf(Math.min(r, Math.max(0.5, alloc)));
           if (alloc <= 0) return;
+
           rem[m.code] = roundHalf(rem[m.code] - alloc);
           totalH = roundHalf(totalH + alloc);
           streak[m.code] = lastDay[m.code] === d - 1 ? streak[m.code] + 1 : 1;
           lastDay[m.code] = d;
+
           items.push({
             code: m.code,
             name: m.name,
@@ -698,6 +735,8 @@
             short: m.short,
             shortAr: m.shortAr,
             difficulty: m.difficulty,
+            examDay: m.examDay,
+            finishBeforeExamDays: m.finishBeforeExamDays,
             hours: alloc,
             isRattrapage: d === 0 && rattSet.has(m.code)
           });
@@ -916,7 +955,7 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="rafiq-panel p-4">
-              <div class="text-xs font-bold text-slate-500">${isAr ? "مجموع الإيقاع اليومي" : "Somme des rythmes"}</div>
+              <div class="text-xs font-bold text-slate-500">${isAr ? "مجموع وتيرة المواد" : "Somme des rythmes"}</div>
               <div class="text-2xl font-extrabold mt-1">${fmtHours(pace.sumRythme)}</div>
             </div>
             <div class="rafiq-panel p-4">
@@ -962,7 +1001,7 @@
 
           <details open class="rafiq-panel p-5 sm:p-6">
             <summary class="text-lg sm:text-xl font-extrabold cursor-pointer select-none">
-              🗓️ ${isAr ? "الأيام السبعة القادمة وإدارة المواد والصعوبة" : "Les 7 prochains jours & gestion des modules"}
+              🗓️ ${isAr ? "الأيام السبعة القادمة وإدارة المواد والصعوبة ومواعيد الامتحانات" : "Les 7 prochains jours & gestion des modules"}
             </summary>
             <div class="mt-4 space-y-5">
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
@@ -987,16 +1026,31 @@
 
               <form id="addPlanModuleForm" class="p-4 rounded-2xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/70 space-y-3">
                 <div class="text-xs sm:text-sm font-extrabold text-blue-950 dark:text-blue-200">
-                  ➕ ${isAr ? "إضافة موديل جديد وتحديد صعوبته (من 1 إلى 5)" : "Ajouter un nouveau module et sa difficulté (1 à 5)"}
+                  ➕ ${isAr ? "إضافة موديل جديد (الساعات، يوم الامتحان، أيام الإنهاء قبل الامتحان، الصعوبة 1-5)" : "Ajouter un nouveau module (Heures, Jour d'examen, Jours avant examen, Difficulté 1-5)"}
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-                  <input id="newPlanModName" type="text" required placeholder="${isAr ? "اسم الموديل..." : "Nom du module..."}" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold" />
-                  <input id="newPlanModHours" type="number" step="0.5" min="0.5" value="12" placeholder="${isAr ? "الساعات" : "Heures"}" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-bold" />
-                  <input id="newPlanModDays" type="number" step="1" min="1" value="15" placeholder="${isAr ? "الأيام" : "Jours"}" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-bold" />
-                  <input id="newPlanModRythme" type="number" step="0.5" min="0.5" value="1.5" placeholder="${isAr ? "الإيقاع (h/j)" : "Rythme (h/j)"}" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-bold" />
-                  <select id="newPlanModDiff" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-extrabold">
-                    ${[5, 4, 3, 2, 1].map(lv => `<option value="${lv}" ${lv === 3 ? "selected" : ""}>${diffLabels[lv]}</option>`).join("")}
-                  </select>
+                  <div>
+                    <label class="block text-[10px] font-bold mb-1">${isAr ? "اسم الموديل" : "Nom du module"}</label>
+                    <input id="newPlanModName" type="text" required placeholder="${isAr ? "اسم الموديل..." : "Nom du module..."}" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold mb-1">${isAr ? "عدد الساعات (h)" : "Heures (h)"}</label>
+                    <input id="newPlanModHours" type="number" step="0.5" min="0.5" placeholder="${isAr ? "الساعات" : "Heures"}" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-bold" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold mb-1">${isAr ? "يوم الامتحان (بعد كم يوم)" : "Jour d'examen (dans X j)"}</label>
+                    <input id="newPlanModExamDay" type="number" step="1" min="2" placeholder="${isAr ? "يوم الامتحان" : "Jour examen"}" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-bold" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold mb-1">${isAr ? "أيام الإنهاء قبل الامتحان" : "Fin avant examen (j)"}</label>
+                    <input id="newPlanModBeforeExam" type="number" step="1" min="0" placeholder="${isAr ? "قبل الامتحان بكم يوم" : "Jours avant exam"}" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-bold" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold mb-1">${isAr ? "الصعوبة (1 إلى 5)" : "Difficulté (1 à 5)"}</label>
+                    <select id="newPlanModDiff" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-extrabold">
+                      ${[5, 4, 3, 2, 1].map(lv => `<option value="${lv}" ${lv === 3 ? "selected" : ""}>${diffLabels[lv]}</option>`).join("")}
+                    </select>
+                  </div>
                 </div>
                 <div class="flex justify-end">
                   <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">
@@ -1013,8 +1067,8 @@
                         <th class="p-3 ${isAr ? "text-right" : "text-left"} font-extrabold">${isAr ? "الموديل" : "Module"}</th>
                         <th class="p-3 text-center font-extrabold">${isAr ? "الصعوبة (1-5)" : "Difficulté (1-5)"}</th>
                         <th class="p-3 text-center font-extrabold">${isAr ? "الساعات (h)" : "Heures (h)"}</th>
-                        <th class="p-3 text-center font-extrabold">${isAr ? "الأيام (j)" : "Jours (j)"}</th>
-                        <th class="p-3 text-center font-extrabold">${isAr ? "الإيقاع (h/j)" : "Rythme (h/j)"}</th>
+                        <th class="p-3 text-center font-extrabold">${isAr ? "الانتهاء قبل الامتحان (j)" : "Fin avant exam (j)"}</th>
+                        <th class="p-3 text-center font-extrabold">${isAr ? "يوم الامتحان (j)" : "Jour examen (j)"}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1030,10 +1084,10 @@
                             <input type="number" step="0.5" min="0.5" data-cfg-code="${m.code}" data-cfg-field="hours" value="${m.hours}" class="plan-cfg-input w-20 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-center font-bold" />
                           </td>
                           <td class="p-3 text-center">
-                            <input type="number" step="1" min="1" data-cfg-code="${m.code}" data-cfg-field="days" value="${m.days}" class="plan-cfg-input w-20 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-center font-bold" />
+                            <input type="number" step="1" min="0" data-cfg-code="${m.code}" data-cfg-field="finishBeforeExamDays" value="${m.finishBeforeExamDays}" class="plan-cfg-input w-20 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-center font-bold" />
                           </td>
                           <td class="p-3 text-center">
-                            <input type="number" step="0.5" min="0.5" data-cfg-code="${m.code}" data-cfg-field="rythme" value="${m.rythme}" class="plan-cfg-input w-20 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-center font-bold" />
+                            <input type="number" step="1" min="1" data-cfg-code="${m.code}" data-cfg-field="examDay" value="${m.examDay}" class="plan-cfg-input w-20 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-center font-bold" />
                           </td>
                         </tr>
                       `).join("")}
@@ -1089,8 +1143,10 @@
         if (!nameVal) return;
 
         const hoursVal = Math.max(0.5, roundHalf(Number(box.querySelector("#newPlanModHours")?.value || 12)));
-        const daysVal = Math.max(1, Math.round(Number(box.querySelector("#newPlanModDays")?.value || 15)));
-        const rythmeVal = Math.max(0.5, roundHalf(Number(box.querySelector("#newPlanModRythme")?.value || 1.5)));
+        const examDayVal = Math.max(2, Math.round(Number(box.querySelector("#newPlanModExamDay")?.value || 18)));
+        const beforeExamVal = getFinishBeforeExamDays({ finishBeforeExamDays: box.querySelector("#newPlanModBeforeExam")?.value ?? 2 }, examDayVal - 2, examDayVal);
+        const effectiveDays = Math.max(1, examDayVal - beforeExamVal);
+        const rythmeVal = Math.max(0.5, roundHalf(hoursVal / effectiveDays));
         const diffVal = getModuleDifficulty({ difficulty: box.querySelector("#newPlanModDiff")?.value || 3 });
 
         const code = "CUSTOM_" + Date.now();
@@ -1105,14 +1161,18 @@
           short: nameVal,
           shortAr: nameVal,
           hours: hoursVal,
-          days: daysVal,
+          examDay: examDayVal,
+          finishBeforeExamDays: beforeExamVal,
+          days: effectiveDays,
           rythme: rythmeVal,
           difficulty: diffVal
         });
 
         state.personalPlanning.modules[code] = {
           hours: hoursVal,
-          days: daysVal,
+          examDay: examDayVal,
+          finishBeforeExamDays: beforeExamVal,
+          days: effectiveDays,
           rythme: rythmeVal,
           difficulty: diffVal,
           carriedHours: 0
@@ -1128,20 +1188,32 @@
         state.personalPlanning.ownerAccountKey = accKey;
         if (!state.personalPlanning.modules) state.personalPlanning.modules = {};
 
+        const grouped = {};
         box.querySelectorAll(".plan-cfg-input").forEach(inp => {
           const code = inp.getAttribute("data-cfg-code");
           const field = inp.getAttribute("data-cfg-field");
-          if (!state.personalPlanning.modules[code]) state.personalPlanning.modules[code] = {};
+          if (!grouped[code]) grouped[code] = {};
+          grouped[code][field] = inp.value;
+        });
 
-          if (field === "difficulty") {
-            state.personalPlanning.modules[code].difficulty = getModuleDifficulty({ difficulty: inp.value });
-            return;
-          }
+        Object.entries(grouped).forEach(([code, vals]) => {
+          const prev = state.personalPlanning.modules[code] || {};
+          const hours = Math.max(0.5, roundHalf(Number(vals.hours ?? prev.hours ?? 12)));
+          const examDay = Math.max(1, Math.round(Number(vals.examDay ?? prev.examDay ?? 18)));
+          const finishBeforeExamDays = getFinishBeforeExamDays({ finishBeforeExamDays: vals.finishBeforeExamDays ?? prev.finishBeforeExamDays ?? 2 }, examDay - 1, examDay);
+          const days = Math.max(1, examDay - finishBeforeExamDays);
+          const difficulty = getModuleDifficulty({ difficulty: vals.difficulty ?? prev.difficulty ?? 3 });
+          const rythme = Math.max(0.5, roundHalf(hours / days));
 
-          const numVal = Number(inp.value);
-          if (!Number.isNaN(numVal) && numVal > 0) {
-            state.personalPlanning.modules[code][field] = field === "days" ? Math.round(numVal) : roundHalf(numVal);
-          }
+          state.personalPlanning.modules[code] = {
+            ...prev,
+            hours,
+            examDay,
+            finishBeforeExamDays,
+            days,
+            difficulty,
+            rythme
+          };
         });
 
         const hardCount = Math.max(0, Math.min(4, Math.round(Number(box.querySelector("#dailyHardCountInput")?.value ?? 2))));
@@ -1155,7 +1227,7 @@
         };
 
         await persistPersonalData();
-        showFeedback(isAr ? "تم حفظ الصعوبة وتوزيع المواد اليومي وتحديث الجدول." : "Paramètres enregistrés et planning mis à jour.");
+        showFeedback(isAr ? "تم حفظ الإعدادات وتحديث الجدول وفق مواعيد الانتهاء والامتحان." : "Paramètres enregistrés et planning mis à jour.");
         renderActiveView();
       });
 
