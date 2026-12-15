@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="fr" dir="ltr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rafiq · S5 — محاكاة التطبيق الكاملة</title>
+  <title>Rafiq · S5</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -60,15 +60,23 @@
         </div>
       </div>
 
-      <!-- صف الأدوات: تسجيل الدخول في أقصى اليسار والنوتيفيكاسيون في أقصى اليمين -->
-      <div class="flex items-center justify-between gap-3 pt-1 border-t border-slate-100 dark:border-slate-800">
-        <!-- أقصى اليسار: تسجيل الدخول -->
+      <!-- صف الأدوات: Connexion في اليسار، مبدّل اللغة AR/FR في الوسط، وNotifications في اليمين -->
+      <div class="flex items-center justify-between gap-2 sm:gap-3 pt-1 border-t border-slate-100 dark:border-slate-800 flex-wrap">
         <button data-nav="login" type="button" class="top-action-btn px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
           <span>🔐</span>
-          <span id="loginBtnLabel">تسجيل الدخول</span>
+          <span id="loginBtnLabel">Connexion</span>
         </button>
 
-        <!-- أقصى اليمين: Notifications -->
+        <!-- مبدّل لغة الموقع AR / FR -->
+        <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" aria-label="Langue du site">
+          <button id="langBtnFr" type="button" data-lang="fr" class="lang-switch-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition cursor-pointer">
+            FR
+          </button>
+          <button id="langBtnAr" type="button" data-lang="ar" class="lang-switch-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition cursor-pointer">
+            AR
+          </button>
+        </div>
+
         <button data-nav="notifications" type="button" class="top-action-btn relative px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
           <span>🔔</span>
           <span>Notifications</span>
@@ -77,7 +85,7 @@
       </div>
     </header>
 
-    <!-- شريط الأقسام مع Réviser بين Résumés و Vidéos + زر البحث في مكان مناسب -->
+    <!-- شريط الأقسام مع Réviser بين Résumés و Vidéos + زر البحث بالفرنسية بجانبه -->
     <div class="flex items-center justify-center gap-2 flex-wrap">
       <nav class="inline-flex items-center justify-center gap-1.5 flex-wrap p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
         <button data-sec="notes" type="button" class="sec-tab py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
@@ -101,10 +109,10 @@
         </button>
       </nav>
 
-      <!-- زر البحث في مكان مناسب بجانب شريط الأقسام -->
+      <!-- زر البحث بالفرنسية في مكان مناسب بجانب شريط الأقسام -->
       <button data-nav="search" type="button" class="top-action-btn py-2.5 px-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-400 text-xs sm:text-sm font-extrabold shadow-sm flex items-center gap-1.5 cursor-pointer">
         <span>🔍</span>
-        <span>بحث</span>
+        <span id="searchBtnLabel">Rechercher</span>
       </button>
     </div>
 
@@ -122,6 +130,7 @@
     const AUTH_STORAGE_KEY = "rafiq_s5_gmail_credentials_v1";
     const SHARED_CACHE_KEY = "rafiq_s5_shared_cache_v1";
     const PERSONAL_CACHE_PREFIX = "rafiq_s5_personal_v2_";
+    const LANG_STORAGE_KEY = "rafiq_s5_site_lang_v1";
 
     const hasSupabaseConfig =
       typeof window.supabase !== "undefined" &&
@@ -153,6 +162,15 @@
       { code: "PHYS_MAT", name: "Physique des matériaux", short: "Phys. Matériaux", hours: 15, days: 18, rythme: 1.5, difficult: false },
       { code: "ANG", name: "Anglais", short: "Anglais", hours: 12, days: 16, rythme: 1.0, difficult: false }
     ];
+
+    function getSavedLanguage() {
+      try {
+        const saved = localStorage.getItem(LANG_STORAGE_KEY);
+        return saved === "ar" ? "ar" : "fr";
+      } catch (_) {
+        return "fr";
+      }
+    }
 
     function getTodayDateKey() {
       return new Date().toISOString().slice(0, 10);
@@ -236,6 +254,7 @@
     }
 
     const state = {
+      lang: getSavedLanguage(),
       activeSection: "none",
       currentUser: {
         loggedIn: false,
@@ -305,6 +324,35 @@
         guest: {}
       }
     };
+
+    function applySiteLanguage() {
+      const isAr = state.lang === "ar";
+      document.documentElement.lang = isAr ? "ar" : "fr";
+      document.documentElement.dir = isAr ? "rtl" : "ltr";
+
+      const searchLabel = document.getElementById("searchBtnLabel");
+      if (searchLabel) {
+        searchLabel.textContent = isAr ? "بحث" : "Rechercher";
+      }
+
+      const loginLabel = document.getElementById("loginBtnLabel");
+      if (loginLabel) {
+        if (state.currentUser.loggedIn) {
+          loginLabel.textContent = isAr ? "حسابي" : "Mon compte";
+        } else {
+          loginLabel.textContent = isAr ? "تسجيل الدخول" : "Connexion";
+        }
+      }
+
+      document.querySelectorAll(".lang-switch-btn").forEach(btn => {
+        const active = btn.getAttribute("data-lang") === state.lang;
+        btn.className = `lang-switch-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition cursor-pointer ${
+          active
+            ? "bg-blue-600 text-white shadow-sm"
+            : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700"
+        }`;
+      });
+    }
 
     function roundHalf(v) {
       return Math.round(v * 2) / 2;
@@ -706,7 +754,11 @@
       if (forceAdvance) state.personalPlanning.dayOffset = Number(state.personalPlanning.dayOffset || 0) + 1;
       state.personalPlanning.lastPlanDateKey = realToday;
       await persistPersonalData();
-      showFeedback("🔄 تم تحديث خطتك الشخصية تلقائياً وترحيل المواد غير المنجزة إلى الأيام المتبقية.");
+      showFeedback(
+        state.lang === "ar"
+          ? "🔄 تم تحديث خطتك الشخصية تلقائياً وترحيل المواد غير المنجزة إلى الأيام المتبقية."
+          : "🔄 Votre planning personnel a été mis à jour automatiquement."
+      );
     }
 
     async function submitPendingContribution(payload) {
@@ -855,7 +907,7 @@
         btn.addEventListener("click", async () => {
           const id = Number(btn.getAttribute("data-approve-sub"));
           if (await approvePendingContribution(id)) {
-            showFeedback("تم قبول الإضافة ونشرها للجميع.");
+            showFeedback(state.lang === "ar" ? "تم قبول الإضافة ونشرها للجميع." : "Ajout accepté et publié.");
             renderActiveView();
           }
         });
@@ -864,7 +916,7 @@
         btn.addEventListener("click", async () => {
           const id = Number(btn.getAttribute("data-reject-sub"));
           if (await rejectPendingContribution(id)) {
-            showFeedback("تم رفض الإضافة وحذفها.", true);
+            showFeedback(state.lang === "ar" ? "تم رفض الإضافة وحذفها." : "Ajout refusé.", true);
             renderActiveView();
           }
         });
@@ -872,7 +924,7 @@
     }
 
     function updateHeader() {
-      document.getElementById("loginBtnLabel").textContent = state.currentUser.loggedIn ? "حسابي" : "تسجيل الدخول";
+      applySiteLanguage();
 
       const acc = getAccountKey();
       const reads = state.notifReadsByAccount[acc] || {};
@@ -1981,11 +2033,12 @@
     }
 
     function renderSearchView(box) {
+      const isAr = state.lang === "ar";
       const myCards = (state.personalRevise && state.personalRevise.cards) || [];
       box.innerHTML = `
         <div class="rafiq-panel p-5 sm:p-6 space-y-4">
-          <h2 class="text-xl font-extrabold">🔍 بحث شامل في المحتوى</h2>
-          <input id="globalSearchInput" type="text" placeholder="ابحث عن مادة، فيديو، إعلان، أو بطاقة..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
+          <h2 class="text-xl font-extrabold">🔍 ${isAr ? "بحث شامل في المحتوى" : "Rechercher dans le contenu"}</h2>
+          <input id="globalSearchInput" type="text" placeholder="${isAr ? "ابحث عن مادة، فيديو، إعلان، أو بطاقة..." : "Rechercher un module, vidéo, annonce ou carte..."}" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
           <div id="searchResultsBox" class="space-y-2.5 text-xs"></div>
         </div>
       `;
@@ -1996,26 +2049,26 @@
       const runSearch = () => {
         const q = (input.value || "").trim().toLowerCase();
         if (!q) {
-          out.innerHTML = `<div class="text-slate-500 font-bold">اكتب كلمة للبحث في المواد والفيديوهات والإعلانات وبطاقاتك.</div>`;
+          out.innerHTML = `<div class="text-slate-500 font-bold">${isAr ? "اكتب كلمة للبحث في المواد والفيديوهات والإعلانات وبطاقاتك." : "Saisissez un mot-clé pour rechercher."}</div>`;
           return;
         }
         const rows = [];
         DEFAULT_MODULES.filter(m => m.name.toLowerCase().includes(q)).forEach(m => {
-          rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>مادة:</b> ${m.name}</div>`);
+          rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>${isAr ? "مادة:" : "Module :"}</b> ${m.name}</div>`);
         });
         state.videosHub.items.filter(v => v.title.toLowerCase().includes(q) || v.moduleName.toLowerCase().includes(q)).forEach(v => {
-          rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>فيديو (${v.moduleName}):</b> ${v.title}</div>`);
+          rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>${isAr ? "فيديو" : "Vidéo"} (${v.moduleName}):</b> ${v.title}</div>`);
         });
         state.notesList.filter(n => n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q)).forEach(n => {
-          rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>إعلان:</b> ${n.title}</div>`);
+          rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>${isAr ? "إعلان:" : "Annonce :"}</b> ${n.title}</div>`);
         });
         myCards.filter(c => c.question.toLowerCase().includes(q) || c.answer.toLowerCase().includes(q)).forEach(c => {
-          rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>بطاقتك (${c.module}):</b> ${c.question}</div>`);
+          rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>${isAr ? "بطاقتك" : "Carte"} (${c.module}):</b> ${c.question}</div>`);
         });
 
         out.innerHTML = rows.length
           ? rows.join("")
-          : `<div class="text-slate-500 font-bold">لا توجد نتائج مطابقة لـ "${q}".</div>`;
+          : `<div class="text-slate-500 font-bold">${isAr ? `لا توجد نتائج مطابقة لـ "${q}".` : `Aucun résultat pour "${q}".`}</div>`;
       };
 
       input.addEventListener("input", runSearch);
@@ -2023,16 +2076,18 @@
     }
 
     function renderLoginView(box) {
+      const isAr = state.lang === "ar";
+
       if (state.currentUser.loggedIn) {
         box.innerHTML = `
           <div class="rafiq-panel p-5 sm:p-6 max-w-xl mx-auto space-y-4">
-            <h2 class="text-xl font-extrabold">🔐 حسابي</h2>
+            <h2 class="text-xl font-extrabold">🔐 ${isAr ? "حسابي" : "Mon compte"}</h2>
             <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1.5 text-xs sm:text-sm">
-              <div><span class="font-bold text-slate-500">البريد الإلكتروني:</span> <span class="font-extrabold">${state.currentUser.email}</span></div>
-              <div><span class="font-bold text-slate-500">الصلاحية:</span> <span class="font-extrabold">${isOwnerUser() ? "المالك المتحكم في كل شيء" : "حساب طالب"}</span></div>
+              <div><span class="font-bold text-slate-500">${isAr ? "البريد الإلكتروني:" : "Email :"}</span> <span class="font-extrabold">${state.currentUser.email}</span></div>
+              <div><span class="font-bold text-slate-500">${isAr ? "الصلاحية:" : "Rôle :"}</span> <span class="font-extrabold">${isOwnerUser() ? (isAr ? "المالك المتحكم في كل شيء" : "Propriétaire") : (isAr ? "حساب طالب" : "Étudiant")}</span></div>
             </div>
             <button id="logoutBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
-              تسجيل الخروج
+              ${isAr ? "تسجيل الخروج" : "Déconnexion"}
             </button>
           </div>
         `;
@@ -2042,7 +2097,7 @@
           state.personalPlanning = createDefaultPlanningState("guest");
           state.personalRevise = createDefaultReviseState("guest");
           await loadPersonalDataForCurrentUser();
-          showFeedback("تم تسجيل الخروج.");
+          showFeedback(isAr ? "تم تسجيل الخروج." : "Déconnecté.");
           renderActiveView();
         });
         return;
@@ -2050,21 +2105,23 @@
 
       box.innerHTML = `
         <div class="rafiq-panel p-5 sm:p-6 max-w-xl mx-auto space-y-4">
-          <h2 class="text-xl font-extrabold">🔐 تسجيل الدخول</h2>
+          <h2 class="text-xl font-extrabold">🔐 ${isAr ? "تسجيل الدخول" : "Connexion"}</h2>
           <p class="text-xs text-slate-500 leading-relaxed">
-            أدخل حساب Gmail الخاص بك وكلمة السر الخاصة به. عند الدخول لأول مرة يتم ربط هذا الجيمايل بكلمة السر التي أدخلتها، ولن يُقبل الدخول إليه لاحقاً إلا بنفس كلمة السر.
+            ${isAr
+              ? "أدخل حساب Gmail الخاص بك وكلمة السر الخاصة به. عند الدخول لأول مرة يتم ربط هذا الجيمايل بكلمة السر التي أدخلتها، ولن يُقبل الدخول إليه لاحقاً إلا بنفس كلمة السر."
+              : "Entrez votre adresse Gmail et votre mot de passe. Lors de la première connexion, ce compte est lié au mot de passe saisi."}
           </p>
           <form id="loginForm" class="space-y-3">
             <div>
-              <label class="block text-xs font-extrabold mb-1">حساب Gmail</label>
+              <label class="block text-xs font-extrabold mb-1">${isAr ? "حساب Gmail" : "Compte Gmail"}</label>
               <input id="loginEmailInput" type="email" required placeholder="example@gmail.com" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
             </div>
             <div>
-              <label class="block text-xs font-extrabold mb-1">كلمة السر الخاصة بهذا الجيمايل</label>
-              <input id="loginPassInput" type="password" required placeholder="أدخل كلمة السر" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
+              <label class="block text-xs font-extrabold mb-1">${isAr ? "كلمة السر الخاصة بهذا الجيمايل" : "Mot de passe"}</label>
+              <input id="loginPassInput" type="password" required placeholder="${isAr ? "أدخل كلمة السر" : "Mot de passe"}" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
             </div>
             <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer">
-              دخول
+              ${isAr ? "دخول" : "Connexion"}
             </button>
           </form>
         </div>
@@ -2076,11 +2133,11 @@
         const pass = box.querySelector("#loginPassInput")?.value || "";
 
         if (!email.endsWith("@gmail.com")) {
-          showFeedback("يرجى إدخال بريد إلكتروني ينتهي بـ @gmail.com.", true);
+          showFeedback(isAr ? "يرجى إدخال بريد إلكتروني ينتهي بـ @gmail.com." : "Veuillez saisir une adresse @gmail.com.", true);
           return;
         }
         if (pass.length < 1) {
-          showFeedback("يرجى إدخال كلمة سر.", true);
+          showFeedback(isAr ? "يرجى إدخال كلمة سر." : "Veuillez saisir un mot de passe.", true);
           return;
         }
 
@@ -2089,7 +2146,7 @@
 
         if (creds[email]) {
           if (creds[email] !== passHash) {
-            showFeedback("كلمة السر غير مطابقة لكلمة السر المرتبطة بهذا الجيمايل.", true);
+            showFeedback(isAr ? "كلمة السر غير مطابقة لكلمة السر المرتبطة بهذا الجيمايل." : "Mot de passe incorrect pour ce compte Gmail.", true);
             return;
           }
         } else {
@@ -2107,11 +2164,26 @@
         state.personalRevise = createDefaultReviseState(email);
         await loadPersonalDataForCurrentUser();
         await autoRecalculateForNewDay(false);
-        showFeedback(isOwner ? "تم تسجيل الدخول بحساب المالك (hassanarhassanar4@gmail.com)." : `تم تسجيل الدخول بحساب ${email}.`);
+        showFeedback(
+          isOwner
+            ? (isAr ? "تم تسجيل الدخول بحساب المالك (hassanarhassanar4@gmail.com)." : "Connecté en tant que propriétaire.")
+            : (isAr ? `تم تسجيل الدخول بحساب ${email}.` : `Connecté avec ${email}.`)
+        );
         state.activeSection = "none";
         renderActiveView();
       });
     }
+
+    document.querySelectorAll(".lang-switch-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const chosen = btn.getAttribute("data-lang");
+        state.lang = chosen === "ar" ? "ar" : "fr";
+        try {
+          localStorage.setItem(LANG_STORAGE_KEY, state.lang);
+        } catch (_) {}
+        renderActiveView();
+      });
+    });
 
     document.querySelectorAll(".sec-tab").forEach(tab => {
       tab.addEventListener("click", () => {
@@ -2130,6 +2202,7 @@
     });
 
     (async () => {
+      applySiteLanguage();
       await loadSharedState();
       await loadPersonalDataForCurrentUser();
       await autoRecalculateForNewDay(false);
