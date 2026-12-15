@@ -48,7 +48,6 @@
   <div class="max-w-6xl mx-auto px-4 py-5 space-y-5">
     <!-- الهيدر العلوي -->
     <header class="rafiq-panel p-4 sm:p-5 space-y-3">
-      <!-- عنوان التطبيق في أقصى الأعلى في الوسط -->
       <div class="flex flex-col items-center justify-center text-center">
         <div class="flex items-center justify-center gap-2.5 flex-wrap">
           <span class="w-10 h-10 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-lg font-extrabold shadow-md shadow-blue-600/20">
@@ -67,7 +66,6 @@
           <span id="loginBtnLabel">Connexion</span>
         </button>
 
-        <!-- مبدّل لغة الموقع AR / FR -->
         <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" aria-label="Langue du site">
           <button id="langBtnFr" type="button" data-lang="fr" class="lang-switch-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition cursor-pointer">
             FR
@@ -109,7 +107,6 @@
         </button>
       </nav>
 
-      <!-- زر البحث -->
       <button data-nav="search" type="button" class="top-action-btn py-2.5 px-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-400 text-xs sm:text-sm font-extrabold shadow-sm flex items-center gap-1.5 cursor-pointer">
         <span>🔍</span>
         <span id="searchBtnLabel">Rechercher</span>
@@ -121,7 +118,7 @@
   </div>
 
   <script>
-    // إعدادات Supabase المجانية (ضع رابط ومفتاح مشروعك هنا لتفعيل المزامنة السحابية)
+    // إعدادات Supabase: ضع مفتاح Publishable / Anon الكامل هنا بدون نقاط حذف (...)
     const SUPABASE_URL = "https://sqksganntiztyqddqdia.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_xn5YHGouhkt6xBWXSJk6Kw_kpu5h1cO";
     const STORAGE_BUCKET = "rafiq-files";
@@ -144,47 +141,13 @@
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
       : null;
 
-    // الاختيارات الأربعة للتكرار المتباعد
     const REVISE_CHOICES = [
-      {
-        key: "forgot_never",
-        labelFr: "Jamais rappelé",
-        labelAr: "لم أتذكرها أبداً",
-        days: 0,
-        badgeFr: "Aujourd'hui (0j)",
-        badgeAr: "اليوم (0j)",
-        btnClass: "bg-rose-600 hover:bg-rose-700 text-white"
-      },
-      {
-        key: "very_hard",
-        labelFr: "Très difficile",
-        labelAr: "صعبة جداً",
-        days: 1,
-        badgeFr: "Dans 1 jour (1j)",
-        badgeAr: "بعد يوم واحد (1j)",
-        btnClass: "bg-amber-600 hover:bg-amber-700 text-white"
-      },
-      {
-        key: "remembered_little",
-        labelFr: "Rappelé un peu",
-        labelAr: "تذكرتها قليلاً",
-        days: 2,
-        badgeFr: "Dans 2 jours (2j)",
-        badgeAr: "بعد يومين (2j)",
-        btnClass: "bg-sky-600 hover:bg-sky-700 text-white"
-      },
-      {
-        key: "remembered_well",
-        labelFr: "Bien rappelé",
-        labelAr: "تذكرتها جيداً",
-        days: 4,
-        badgeFr: "Dans 4 jours (4j)",
-        badgeAr: "بعد 4 أيام (4j)",
-        btnClass: "bg-emerald-600 hover:bg-emerald-700 text-white"
-      }
+      { key: "forgot_never", labelFr: "Jamais rappelé", labelAr: "لم أتذكرها أبداً", days: 0, badgeFr: "Aujourd'hui (0j)", badgeAr: "اليوم (0j)", btnClass: "bg-rose-600 hover:bg-rose-700 text-white" },
+      { key: "very_hard", labelFr: "Très difficile", labelAr: "صعبة جداً", days: 1, badgeFr: "Dans 1 jour (1j)", badgeAr: "بعد يوم واحد (1j)", btnClass: "bg-amber-600 hover:bg-amber-700 text-white" },
+      { key: "remembered_little", labelFr: "Rappelé un peu", labelAr: "تذكرتها قليلاً", days: 2, badgeFr: "Dans 2 jours (2j)", badgeAr: "بعد يومين (2j)", btnClass: "bg-sky-600 hover:bg-sky-700 text-white" },
+      { key: "remembered_well", labelFr: "Bien rappelé", labelAr: "تذكرتها جيداً", days: 4, badgeFr: "Dans 4 jours (4j)", badgeAr: "بعد 4 أيام (4j)", btnClass: "bg-emerald-600 hover:bg-emerald-700 text-white" }
     ];
 
-    // الموديلات السبعة المعتمدة فقط مع ترجمتها العربية
     const DEFAULT_MODULES = [
       { code: "ELEC_ANA", name: "Électronique analogique", nameAr: "الإلكترونيك التناظرية", short: "Élec. Analog.", shortAr: "إلكترونيك تناظرية", hours: 20, days: 22, rythme: 2.0, difficult: true },
       { code: "EXCL_AV", name: "Excel avancé", nameAr: "إكسل المتقدم", short: "Excel avancé", shortAr: "إكسل متقدم", hours: 10, days: 15, rythme: 1.0, difficult: false },
@@ -198,29 +161,22 @@
     function displayModName(modOrName) {
       const isAr = state.lang === "ar";
       if (!modOrName) return "";
-      if (typeof modOrName === "object") {
-        return isAr ? (modOrName.nameAr || modOrName.name) : modOrName.name;
-      }
+      if (typeof modOrName === "object") return isAr ? (modOrName.nameAr || modOrName.name) : modOrName.name;
       const found = DEFAULT_MODULES.find(m => m.name === modOrName || m.nameAr === modOrName);
-      if (found) return isAr ? found.nameAr : found.name;
-      return modOrName;
+      return found ? (isAr ? found.nameAr : found.name) : modOrName;
     }
 
     function displayModShort(modOrShort) {
       const isAr = state.lang === "ar";
       if (!modOrShort) return "";
-      if (typeof modOrShort === "object") {
-        return isAr ? (modOrShort.shortAr || modOrShort.short) : modOrShort.short;
-      }
+      if (typeof modOrShort === "object") return isAr ? (modOrShort.shortAr || modOrShort.short) : modOrShort.short;
       const found = DEFAULT_MODULES.find(m => m.short === modOrShort || m.name === modOrShort);
-      if (found) return isAr ? found.shortAr : found.short;
-      return modOrShort;
+      return found ? (isAr ? found.shortAr : found.short) : modOrShort;
     }
 
     function getSavedLanguage() {
       try {
-        const saved = localStorage.getItem(LANG_STORAGE_KEY);
-        return saved === "ar" ? "ar" : "fr";
+        return localStorage.getItem(LANG_STORAGE_KEY) === "ar" ? "ar" : "fr";
       } catch (_) {
         return "fr";
       }
@@ -244,21 +200,9 @@
     function createDefaultPlanningState(ownerKey = "guest") {
       const modules = {};
       DEFAULT_MODULES.forEach(m => {
-        modules[m.code] = {
-          hours: m.hours,
-          days: m.days,
-          rythme: m.rythme,
-          carriedHours: 0
-        };
+        modules[m.code] = { hours: m.hours, days: m.days, rythme: m.rythme, carriedHours: 0 };
       });
-      return {
-        ownerAccountKey: ownerKey,
-        dayOffset: 0,
-        lastPlanDateKey: getTodayDateKey(),
-        rattrapageCodes: [],
-        completedToday: {},
-        modules
-      };
+      return { ownerAccountKey: ownerKey, dayOffset: 0, lastPlanDateKey: getTodayDateKey(), rattrapageCodes: [], completedToday: {}, modules };
     }
 
     function createDefaultReviseState(ownerKey = "guest") {
@@ -266,33 +210,9 @@
       return {
         ownerAccountKey: ownerKey,
         cards: [
-          {
-            id: 701,
-            module: "Électronique analogique",
-            question: "ما هو مبدأ عمل مكبر العمليات المثالي (Amplificateur Opérationnel Idéal)؟",
-            answer: "يمتلك كسباً تفاضلياً لانهائياً، وممانعة دخل لانهائية، وممانعة خرج معدومة مع فرض تياري دخل يساويان الصفر في نظام التغذية السالبة الخطي.",
-            nextReviewDate: todayKey,
-            intervalDays: 0,
-            lastRatingKey: ""
-          },
-          {
-            id: 702,
-            module: "Physique statistique",
-            question: "ما هي علاقة بولتزمان للإنتروبيا (Entropie de Boltzmann)؟",
-            answer: "S = k_B · ln(Ω) حيث Ω هو عدد الحالات المجهرية المتاحة للنظام.",
-            nextReviewDate: todayKey,
-            intervalDays: 0,
-            lastRatingKey: ""
-          },
-          {
-            id: 703,
-            module: "Excel avancé",
-            question: "كيف نكتب صيغة شرطية متداخلة في Excel؟",
-            answer: "=SI(A1>=10; \"Validé\"; \"Rattrapage\")",
-            nextReviewDate: todayKey,
-            intervalDays: 0,
-            lastRatingKey: ""
-          }
+          { id: 701, module: "Électronique analogique", question: "ما هو مبدأ عمل مكبر العمليات المثالي (Amplificateur Opérationnel Idéal)؟", answer: "يمتلك كسباً تفاضلياً لانهائياً، وممانعة دخل لانهائية، وممانعة خرج معدومة مع فرض تياري دخل يساويان الصفر في نظام التغذية السالبة الخطي.", nextReviewDate: todayKey, intervalDays: 0, lastRatingKey: "" },
+          { id: 702, module: "Physique statistique", question: "ما هي علاقة بولتزمان للإنتروبيا (Entropie de Boltzmann)؟", answer: "S = k_B · ln(Ω) حيث Ω هو عدد الحالات المجهرية المتاحة للنظام.", nextReviewDate: todayKey, intervalDays: 0, lastRatingKey: "" },
+          { id: 703, module: "Excel avancé", question: "كيف نكتب صيغة شرطية متداخلة في Excel؟", answer: "=SI(A1>=10; \"Validé\"; \"Rattrapage\")", nextReviewDate: todayKey, intervalDays: 0, lastRatingKey: "" }
         ],
         onlyDueToday: true,
         reviseModule: "",
@@ -310,11 +230,7 @@
     const state = {
       lang: getSavedLanguage(),
       activeSection: "none",
-      currentUser: {
-        loggedIn: false,
-        fullName: "Visiteur S5",
-        email: ""
-      },
+      currentUser: { loggedIn: false, fullName: "Visiteur S5", email: "" },
       personalPlanning: createDefaultPlanningState("guest"),
       personalRevise: createDefaultReviseState("guest"),
       pendingSubmissions: [],
@@ -329,18 +245,11 @@
           files: {
             cours: [],
             tds: [],
-            examens: idx === 2
-              ? [{ id: 199, name: "Calendrier_Examens_S5_Physique.pdf", kind: "pdf", url: "#" }]
-              : []
+            examens: idx === 2 ? [{ id: 199, name: "Calendrier_Examens_S5_Physique.pdf", kind: "pdf", url: "#" }] : []
           }
         }))
       },
-      resumesHub: {
-        selectedMaterial: "",
-        showAddFicheForm: false,
-        materials: DEFAULT_MODULES.map(m => m.name),
-        items: {}
-      },
+      resumesHub: { selectedMaterial: "", showAddFicheForm: false, materials: DEFAULT_MODULES.map(m => m.name), items: {} },
       videosHub: {
         selectedMatName: "Excel avancé",
         showAddForm: false,
@@ -350,9 +259,7 @@
           { id: 302, moduleName: "Électronique analogique", title: "Amplificateur Opérationnel — Montage Inverseur", url: "https://www.youtube.com/watch?v=71h8GgAZR2Q" }
         ]
       },
-      videoVuByAccount: {
-        guest: {}
-      },
+      videoVuByAccount: { guest: {} },
       notesList: [
         {
           id: 501,
@@ -374,9 +281,7 @@
           relatedNoteId: 501
         }
       ],
-      notifReadsByAccount: {
-        guest: {}
-      }
+      notifReadsByAccount: { guest: {} }
     };
 
     function applySiteLanguage() {
@@ -384,37 +289,25 @@
       document.documentElement.lang = isAr ? "ar" : "fr";
       document.documentElement.dir = isAr ? "rtl" : "ltr";
 
-      const tabPlanning = document.getElementById("tabPlanningLabel");
-      const tabCours = document.getElementById("tabCoursLabel");
-      const tabResumes = document.getElementById("tabResumesLabel");
-      const tabVideos = document.getElementById("tabVideosLabel");
-      const tabNotes = document.getElementById("tabNotesLabel");
-      const notifLabel = document.getElementById("notifBtnLabel");
-      const searchLabel = document.getElementById("searchBtnLabel");
-      const loginLabel = document.getElementById("loginBtnLabel");
-
-      if (tabPlanning) tabPlanning.textContent = isAr ? "البلانينغ" : "Planning";
-      if (tabCours) tabCours.textContent = isAr ? "الكور" : "Cours";
-      if (tabResumes) tabResumes.textContent = isAr ? "الملخصات" : "Résumés";
-      if (tabVideos) tabVideos.textContent = isAr ? "الفيديوهات" : "Vidéos";
-      if (tabNotes) tabNotes.textContent = isAr ? "النوتس" : "Notes";
-      if (notifLabel) notifLabel.textContent = isAr ? "الإشعارات" : "Notifications";
-      if (searchLabel) searchLabel.textContent = isAr ? "بحث" : "Rechercher";
-
-      if (loginLabel) {
-        if (state.currentUser.loggedIn) {
-          loginLabel.textContent = isAr ? "حسابي" : "Mon compte";
-        } else {
-          loginLabel.textContent = isAr ? "تسجيل الدخول" : "Connexion";
-        }
-      }
+      const map = {
+        tabPlanningLabel: isAr ? "البلانينغ" : "Planning",
+        tabCoursLabel: isAr ? "الكور" : "Cours",
+        tabResumesLabel: isAr ? "الملخصات" : "Résumés",
+        tabVideosLabel: isAr ? "الفيديوهات" : "Vidéos",
+        tabNotesLabel: isAr ? "النوتس" : "Notes",
+        notifBtnLabel: isAr ? "الإشعارات" : "Notifications",
+        searchBtnLabel: isAr ? "بحث" : "Rechercher",
+        loginBtnLabel: state.currentUser.loggedIn ? (isAr ? "حسابي" : "Mon compte") : (isAr ? "تسجيل الدخول" : "Connexion")
+      };
+      Object.entries(map).forEach(([id, txt]) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      });
 
       document.querySelectorAll(".lang-switch-btn").forEach(btn => {
         const active = btn.getAttribute("data-lang") === state.lang;
         btn.className = `lang-switch-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition cursor-pointer ${
-          active
-            ? "bg-blue-600 text-white shadow-sm"
-            : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700"
+          active ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700"
         }`;
       });
     }
@@ -429,17 +322,11 @@
     }
 
     function isOwnerUser() {
-      return Boolean(
-        state.currentUser.loggedIn &&
-          (state.currentUser.email || "").trim().toLowerCase() === OWNER_EMAIL.toLowerCase()
-      );
+      return Boolean(state.currentUser.loggedIn && (state.currentUser.email || "").trim().toLowerCase() === OWNER_EMAIL.toLowerCase());
     }
 
     function getAccountKey() {
-      if (state.currentUser.loggedIn && state.currentUser.email) {
-        return state.currentUser.email.trim().toLowerCase();
-      }
-      return "guest";
+      return state.currentUser.loggedIn && state.currentUser.email ? state.currentUser.email.trim().toLowerCase() : "guest";
     }
 
     function loadCredentialsMap() {
@@ -458,26 +345,19 @@
     }
 
     async function hashPassword(email, password) {
-      const encoder = new TextEncoder();
-      const data = encoder.encode(`${email.toLowerCase()}::${password}`);
+      const data = new TextEncoder().encode(`${email.toLowerCase()}::${password}`);
       const digest = await crypto.subtle.digest("SHA-256", data);
-      return Array.from(new Uint8Array(digest))
-        .map(b => b.toString(16).padStart(2, "0"))
-        .join("");
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
     }
 
     function showFeedback(msg, isWarn = false) {
       const banner = document.getElementById("toastBanner");
       const text = document.getElementById("toastText");
       text.textContent = msg;
-      text.className = `px-4 py-2.5 rounded-xl text-white text-xs sm:text-sm font-bold shadow-md ${
-        isWarn ? "bg-amber-600" : "bg-emerald-600"
-      }`;
+      text.className = `px-4 py-2.5 rounded-xl text-white text-xs sm:text-sm font-bold shadow-md ${isWarn ? "bg-amber-600" : "bg-emerald-600"}`;
       banner.classList.remove("hidden");
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => {
-        banner.classList.add("hidden");
-      }, 3600);
+      window.__toastTimer = setTimeout(() => banner.classList.add("hidden"), 3800);
     }
 
     function getSharedPayload() {
@@ -500,9 +380,7 @@
       }
       if (p.resumesHub && Array.isArray(p.resumesHub.materials)) {
         state.resumesHub.materials = p.resumesHub.materials;
-        if (p.resumesHub.items && typeof p.resumesHub.items === "object") {
-          state.resumesHub.items = p.resumesHub.items;
-        }
+        if (p.resumesHub.items && typeof p.resumesHub.items === "object") state.resumesHub.items = p.resumesHub.items;
       }
       if (p.videosHub && Array.isArray(p.videosHub.items)) {
         state.videosHub.items = p.videosHub.items;
@@ -517,14 +395,18 @@
       try {
         localStorage.setItem(SHARED_CACHE_KEY, JSON.stringify(payload));
       } catch (_) {}
-      if (!sbClient) return;
-      try {
-        await sbClient.from("shared_state").upsert({
-          id: "rafiq_s5_main",
-          payload,
-          updated_at: new Date().toISOString()
-        });
-      } catch (_) {}
+      if (!sbClient) {
+        showFeedback(state.lang === "ar" ? "تنبيه: Supabase غير مفعّل (تحقق من مفتاح API)، الحفظ محلي فقط." : "Attention : Supabase non actif, sauvegarde locale uniquement.", true);
+        return;
+      }
+      const { error } = await sbClient.from("shared_state").upsert({
+        id: "rafiq_s5_main",
+        payload,
+        updated_at: new Date().toISOString()
+      });
+      if (error) {
+        showFeedback(`Supabase DB error: ${error.message}`, true);
+      }
     }
 
     async function loadSharedState() {
@@ -533,16 +415,14 @@
         if (cached) applySharedPayload(JSON.parse(cached));
       } catch (_) {}
       if (!sbClient) return;
-      try {
-        const { data } = await sbClient
-          .from("shared_state")
-          .select("payload")
-          .eq("id", "rafiq_s5_main")
-          .maybeSingle();
-        if (data && data.payload) {
-          applySharedPayload(data.payload);
-        }
-      } catch (_) {}
+      const { data, error } = await sbClient
+        .from("shared_state")
+        .select("payload")
+        .eq("id", "rafiq_s5_main")
+        .maybeSingle();
+      if (!error && data && data.payload) {
+        applySharedPayload(data.payload);
+      }
     }
 
     function loadPersonalLocal(accKey) {
@@ -579,20 +459,17 @@
       const todayKey = getTodayDateKey();
       if (!rawRev || typeof rawRev !== "object") return defRev;
       if (rawRev.ownerAccountKey && rawRev.ownerAccountKey !== accKey) return defRev;
-
       const rawCards = Array.isArray(rawRev.cards) ? rawRev.cards : defRev.cards;
-      const normalizedCards = rawCards.map(c => ({
-        ...c,
-        nextReviewDate: c && c.nextReviewDate ? String(c.nextReviewDate).slice(0, 10) : todayKey,
-        intervalDays: Number.isFinite(Number(c && c.intervalDays)) ? Number(c.intervalDays) : 0,
-        lastRatingKey: (c && c.lastRatingKey) || ""
-      }));
-
       return {
         ...defRev,
         ...rawRev,
         ownerAccountKey: accKey,
-        cards: normalizedCards,
+        cards: rawCards.map(c => ({
+          ...c,
+          nextReviewDate: c && c.nextReviewDate ? String(c.nextReviewDate).slice(0, 10) : todayKey,
+          intervalDays: Number.isFinite(Number(c && c.intervalDays)) ? Number(c.intervalDays) : 0,
+          lastRatingKey: (c && c.lastRatingKey) || ""
+        })),
         onlyDueToday: typeof rawRev.onlyDueToday === "boolean" ? rawRev.onlyDueToday : true
       };
     }
@@ -601,31 +478,22 @@
       const accKey = getAccountKey();
       let loadedPlan = createDefaultPlanningState(accKey);
       let loadedRev = createDefaultReviseState(accKey);
-
       const localData = loadPersonalLocal(accKey);
       if (localData) {
         loadedPlan = sanitizePlanningForAccount(localData.planning, accKey);
         loadedRev = sanitizeReviseForAccount(localData.revise, accKey);
       }
-
       if (sbClient && state.currentUser.loggedIn) {
-        try {
-          const { data } = await sbClient
-            .from("user_personal_data")
-            .select("planning_data, revise_data")
-            .eq("user_key", accKey)
-            .maybeSingle();
-          if (data) {
-            if (data.planning_data) {
-              loadedPlan = sanitizePlanningForAccount(data.planning_data, accKey);
-            }
-            if (data.revise_data) {
-              loadedRev = sanitizeReviseForAccount(data.revise_data, accKey);
-            }
-          }
-        } catch (_) {}
+        const { data } = await sbClient
+          .from("user_personal_data")
+          .select("planning_data, revise_data")
+          .eq("user_key", accKey)
+          .maybeSingle();
+        if (data) {
+          if (data.planning_data) loadedPlan = sanitizePlanningForAccount(data.planning_data, accKey);
+          if (data.revise_data) loadedRev = sanitizeReviseForAccount(data.revise_data, accKey);
+        }
       }
-
       state.personalPlanning = loadedPlan;
       state.personalRevise = loadedRev;
     }
@@ -636,23 +504,15 @@
       const revToSave = sanitizeReviseForAccount(state.personalRevise, accKey);
       state.personalPlanning = planToSave;
       state.personalRevise = revToSave;
-
-      const packet = {
-        planning: planToSave,
-        revise: revToSave
-      };
-      savePersonalLocal(accKey, packet);
-
+      savePersonalLocal(accKey, { planning: planToSave, revise: revToSave });
       if (!sbClient || !state.currentUser.loggedIn) return;
-      try {
-        await sbClient.from("user_personal_data").upsert({
-          user_key: accKey,
-          user_email: state.currentUser.email,
-          planning_data: planToSave,
-          revise_data: revToSave,
-          updated_at: new Date().toISOString()
-        });
-      } catch (_) {}
+      await sbClient.from("user_personal_data").upsert({
+        user_key: accKey,
+        user_email: state.currentUser.email,
+        planning_data: planToSave,
+        revise_data: revToSave,
+        updated_at: new Date().toISOString()
+      });
     }
 
     async function uploadFileToCloudOrFallback(fileObj, fallbackName) {
@@ -661,28 +521,17 @@
         const ext = cleanName.includes(".") ? cleanName.split(".").pop().toLowerCase() : "pdf";
         return { fileName: cleanName, fileKind: ext, fileUrl: "#" };
       }
-
       const ext = fileObj.name.includes(".") ? fileObj.name.split(".").pop().toLowerCase() : "pdf";
       if (!sbClient) {
         return { fileName: fileObj.name, fileKind: ext, fileUrl: "#" };
       }
-
-      try {
-        const safeName = fileObj.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-        const path = `uploads/${Date.now()}_${Math.floor(Math.random() * 10000)}_${safeName}`;
-        const { error } = await sbClient.storage.from(STORAGE_BUCKET).upload(path, fileObj, {
-          upsert: false
-        });
-        if (!error) {
-          const { data: pub } = sbClient.storage.from(STORAGE_BUCKET).getPublicUrl(path);
-          return {
-            fileName: fileObj.name,
-            fileKind: ext,
-            fileUrl: (pub && pub.publicUrl) || "#"
-          };
-        }
-      } catch (_) {}
-
+      const safeName = fileObj.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const path = `uploads/${Date.now()}_${Math.floor(Math.random() * 10000)}_${safeName}`;
+      const { error } = await sbClient.storage.from(STORAGE_BUCKET).upload(path, fileObj, { upsert: false });
+      if (!error) {
+        const { data: pub } = sbClient.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+        return { fileName: fileObj.name, fileKind: ext, fileUrl: (pub && pub.publicUrl) || "#" };
+      }
       return { fileName: fileObj.name, fileKind: ext, fileUrl: "#" };
     }
 
@@ -735,7 +584,6 @@
         const dt = new Date(baseDate);
         dt.setDate(baseDate.getDate() + d);
         const dateStr = dt.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
-
         const candidates = [];
         mods.forEach(m => {
           const r = rem[m.code];
@@ -745,18 +593,14 @@
           const isRatt = d === 0 && rattSet.has(m.code) ? 1 : 0;
           const restBonus = d - lastDay[m.code] >= 2 ? 1.5 : 0;
           const fatigue = m.difficult && streak[m.code] >= 3 ? -3.0 : 0;
-          const score = isRatt * 10 + urgency * 4 + restBonus + fatigue;
-          candidates.push({ score, urgency, m });
+          candidates.push({ score: isRatt * 10 + urgency * 4 + restBonus + fatigue, urgency, m });
         });
-
         candidates.sort((a, b) => b.score - a.score || b.urgency - a.urgency);
         const chosen = candidates.slice(0, 4).map(c => c.m);
-
         if (chosen.length === 0) {
           daysList.push({ dayNum: d + 1, dateStr, items: [], totalH: 0 });
           continue;
         }
-
         const weights = chosen.map(m => {
           const daysLeft = Math.max(1, m.days - d);
           let w = Math.max(m.rythme, rem[m.code] / daysLeft);
@@ -764,7 +608,6 @@
           return w;
         });
         const wSum = weights.reduce((a, b) => a + b, 0) || 1;
-
         const items = [];
         let totalH = 0;
         chosen.forEach((m, i) => {
@@ -772,27 +615,16 @@
           if (m.difficult && streak[m.code] >= 3) alloc = Math.min(alloc, 1.0);
           alloc = roundHalf(Math.min(alloc, rem[m.code]));
           if (alloc <= 0) return;
-
           rem[m.code] = roundHalf(rem[m.code] - alloc);
           totalH = roundHalf(totalH + alloc);
           streak[m.code] = lastDay[m.code] === d - 1 ? streak[m.code] + 1 : 1;
           lastDay[m.code] = d;
-          items.push({
-            code: m.code,
-            name: m.name,
-            nameAr: m.nameAr,
-            short: m.short,
-            shortAr: m.shortAr,
-            hours: alloc,
-            isRattrapage: d === 0 && rattSet.has(m.code)
-          });
+          items.push({ code: m.code, name: m.name, nameAr: m.nameAr, short: m.short, shortAr: m.shortAr, hours: alloc, isRattrapage: d === 0 && rattSet.has(m.code) });
         });
-
         const chosenSet = new Set(items.map(it => it.code));
         mods.forEach(m => {
           if (!chosenSet.has(m.code)) streak[m.code] = 0;
         });
-
         daysList.push({ dayNum: d + 1, dateStr, items, totalH });
       }
       return daysList;
@@ -801,12 +633,10 @@
     async function autoRecalculateForNewDay(forceAdvance = false) {
       const realToday = getTodayDateKey();
       if (!forceAdvance && state.personalPlanning.lastPlanDateKey === realToday) return;
-
       const prevSched = buildFullSchedule();
       const day1 = prevSched[0] ? prevSched[0].items : [];
       const newRatt = [];
       const doneMap = state.personalPlanning.completedToday || {};
-
       day1.forEach(it => {
         if (!doneMap[it.code]) {
           const modObj = state.personalPlanning.modules[it.code] || {};
@@ -815,17 +645,11 @@
           newRatt.push(it.code);
         }
       });
-
       state.personalPlanning.rattrapageCodes = newRatt;
       state.personalPlanning.completedToday = {};
       if (forceAdvance) state.personalPlanning.dayOffset = Number(state.personalPlanning.dayOffset || 0) + 1;
       state.personalPlanning.lastPlanDateKey = realToday;
       await persistPersonalData();
-      showFeedback(
-        state.lang === "ar"
-          ? "🔄 تم تحديث خطتك الشخصية تلقائياً وترحيل المواد غير المنجزة إلى الأيام المتبقية."
-          : "🔄 Votre planning personnel a été mis à jour automatiquement."
-      );
     }
 
     async function submitPendingContribution(payload) {
@@ -843,56 +667,19 @@
       const idx = state.pendingSubmissions.findIndex(s => s.id === subId);
       if (idx === -1) return false;
       const item = state.pendingSubmissions[idx];
-
       if (item.section === "cours") {
         const mat = state.coursHub.materials.find(m => m.name === item.moduleName);
-        if (mat) {
-          mat.files[item.category || "cours"].unshift({
-            id: Date.now(),
-            name: item.fileName,
-            kind: item.fileKind || "pdf",
-            url: item.fileUrl || "#"
-          });
-        }
+        if (mat) mat.files[item.category || "cours"].unshift({ id: Date.now(), name: item.fileName, kind: item.fileKind || "pdf", url: item.fileUrl || "#" });
       } else if (item.section === "resumes") {
-        if (!Array.isArray(state.resumesHub.items[item.moduleName])) {
-          state.resumesHub.items[item.moduleName] = [];
-        }
-        state.resumesHub.items[item.moduleName].unshift({
-          id: Date.now(),
-          title: item.title,
-          fileName: item.fileName,
-          kind: item.fileKind || "pdf",
-          url: item.fileUrl || "#"
-        });
+        if (!Array.isArray(state.resumesHub.items[item.moduleName])) state.resumesHub.items[item.moduleName] = [];
+        state.resumesHub.items[item.moduleName].unshift({ id: Date.now(), title: item.title, fileName: item.fileName, kind: item.fileKind || "pdf", url: item.fileUrl || "#" });
       } else if (item.section === "videos") {
-        state.videosHub.items.unshift({
-          id: Date.now(),
-          moduleName: item.moduleName,
-          title: item.title,
-          url: item.url
-        });
+        state.videosHub.items.unshift({ id: Date.now(), moduleName: item.moduleName, title: item.title, url: item.url });
       } else if (item.section === "notes") {
-        const newNote = {
-          id: Date.now(),
-          title: item.title,
-          category: item.category || "Annonce Université",
-          body: item.body || "",
-          fileName: item.fileName || "",
-          fileKind: item.fileKind || "",
-          fileUrl: item.fileUrl || "",
-          createdAt: "الآن"
-        };
+        const newNote = { id: Date.now(), title: item.title, category: item.category || "Annonce Université", body: item.body || "", fileName: item.fileName || "", fileKind: item.fileKind || "", fileUrl: item.fileUrl || "", createdAt: "الآن" };
         state.notesList.unshift(newNote);
-        state.notifications.unshift({
-          id: Date.now() + 1,
-          title: `إعلان جديد (${newNote.category}): ${newNote.title}`,
-          body: newNote.body || (newNote.fileName ? `ملف مرفق: ${newNote.fileName}` : "إعلان منشور في Notes"),
-          time: "الآن",
-          relatedNoteId: newNote.id
-        });
+        state.notifications.unshift({ id: Date.now() + 1, title: `إعلان جديد (${newNote.category}): ${newNote.title}`, body: newNote.body || (newNote.fileName ? `ملف مرفق: ${newNote.fileName}` : "إعلان منشور في Notes"), time: "الآن", relatedNoteId: newNote.id });
       }
-
       state.pendingSubmissions.splice(idx, 1);
       await persistSharedState();
       return true;
@@ -912,40 +699,22 @@
 
       if (owner) {
         if (list.length === 0) {
-          return `
-            <div class="p-3 rounded-2xl border border-dashed border-amber-300 dark:border-amber-700/70 bg-amber-50/40 dark:bg-amber-950/15 text-xs text-amber-900 dark:text-amber-200 font-semibold">
-              ${isAr
-                ? `⏳ لا توجد إضافات مقترحة في انتظار موافقتك في قسم <b>${sectionLabel}</b> حالياً.`
-                : `⏳ Aucune suggestion en attente dans <b>${sectionLabel}</b>.`}
-            </div>
-          `;
+          return `<div class="p-3 rounded-2xl border border-dashed border-amber-300 dark:border-amber-700/70 bg-amber-50/40 dark:bg-amber-950/15 text-xs text-amber-900 dark:text-amber-200 font-semibold">${isAr ? `⏳ لا توجد إضافات مقترحة في انتظار موافقتك في قسم <b>${sectionLabel}</b> حالياً.` : `⏳ Aucune suggestion en attente dans <b>${sectionLabel}</b>.`}</div>`;
         }
         return `
           <div class="p-4 rounded-2xl border-2 border-amber-300 dark:border-amber-700 bg-amber-50/80 dark:bg-amber-950/30 space-y-3">
-            <div class="text-xs sm:text-sm font-extrabold text-amber-950 dark:text-amber-200">
-              ${isAr
-                ? `⏳ إضافات بانتظار موافقتك في ${sectionLabel} (${list.length}) — لا تظهر للجميع حتى تقبلها`
-                : `⏳ Suggestions en attente dans ${sectionLabel} (${list.length})`}
-            </div>
+            <div class="text-xs sm:text-sm font-extrabold text-amber-950 dark:text-amber-200">${isAr ? `⏳ إضافات بانتظار موافقتك في ${sectionLabel} (${list.length})` : `⏳ Suggestions en attente dans ${sectionLabel} (${list.length})`}</div>
             <div class="space-y-2">
               ${list.map(item => `
                 <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 flex items-center justify-between gap-3 flex-wrap">
                   <div class="space-y-0.5 min-w-0">
-                    <div class="text-[11px] font-bold text-amber-700 dark:text-amber-300">
-                      ${item.moduleName ? `${displayModName(item.moduleName)} · ` : ""}${isAr ? "مقترح بواسطة" : "Par"} ${item.submittedBy} (${item.createdAt})
-                    </div>
-                    <div class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate">
-                      ${item.title || item.fileName}
-                    </div>
-                    ${item.url ? `<div class="text-[11px] text-violet-600 truncate">${item.url}</div>` : ""}
+                    <div class="text-[11px] font-bold text-amber-700 dark:text-amber-300">${item.moduleName ? `${displayModName(item.moduleName)} · ` : ""}${item.submittedBy} (${item.createdAt})</div>
+                    <div class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate">${item.title || item.fileName}</div>
+                    ${item.url && item.url !== "#" ? `<div class="text-[11px] text-blue-600 truncate">${item.url}</div>` : ""}
                   </div>
                   <div class="flex items-center gap-2 shrink-0">
-                    <button type="button" data-approve-sub="${item.id}" class="approve-sub-btn px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
-                      ${isAr ? "قبول ✓" : "Accepter ✓"}
-                    </button>
-                    <button type="button" data-reject-sub="${item.id}" class="reject-sub-btn px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
-                      ${isAr ? "رفض ✕" : "Refuser ✕"}
-                    </button>
+                    <button type="button" data-approve-sub="${item.id}" class="approve-sub-btn px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">${isAr ? "قبول ✓" : "Accepter ✓"}</button>
+                    <button type="button" data-reject-sub="${item.id}" class="reject-sub-btn px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">${isAr ? "رفض ✕" : "Refuser ✕"}</button>
                   </div>
                 </div>
               `).join("")}
@@ -957,18 +726,12 @@
       if (list.length === 0) return "";
       return `
         <div class="p-3.5 rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50/60 dark:bg-amber-950/20 space-y-2">
-          <div class="text-xs font-extrabold text-amber-900 dark:text-amber-200">
-            ${isAr
-              ? `⏳ إضافات قيد المراجعة لدى المسؤول (${list.length}) — ستظهر للجميع بعد قبولها`
-              : `⏳ Ajouts en attente de validation (${list.length})`}
-          </div>
+          <div class="text-xs font-extrabold text-amber-900 dark:text-amber-200">${isAr ? `⏳ إضافات قيد المراجعة (${list.length})` : `⏳ Ajouts en attente (${list.length})`}</div>
           <div class="space-y-1.5">
             ${list.map(item => `
               <div class="px-3 py-2 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-amber-100 dark:border-amber-900 flex items-center justify-between gap-2 text-xs">
                 <span class="font-bold truncate">${item.title || item.fileName}</span>
-                <span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 text-[10px] font-extrabold">
-                  ${isAr ? "قيد المراجعة" : "En attente"}
-                </span>
+                <span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 text-[10px] font-extrabold">${isAr ? "قيد المراجعة" : "En attente"}</span>
               </div>
             `).join("")}
           </div>
@@ -980,8 +743,7 @@
       const isAr = state.lang === "ar";
       box.querySelectorAll(".approve-sub-btn").forEach(btn => {
         btn.addEventListener("click", async () => {
-          const id = Number(btn.getAttribute("data-approve-sub"));
-          if (await approvePendingContribution(id)) {
+          if (await approvePendingContribution(Number(btn.getAttribute("data-approve-sub")))) {
             showFeedback(isAr ? "تم قبول الإضافة ونشرها للجميع." : "Ajout accepté et publié.");
             renderActiveView();
           }
@@ -989,8 +751,7 @@
       });
       box.querySelectorAll(".reject-sub-btn").forEach(btn => {
         btn.addEventListener("click", async () => {
-          const id = Number(btn.getAttribute("data-reject-sub"));
-          if (await rejectPendingContribution(id)) {
+          if (await rejectPendingContribution(Number(btn.getAttribute("data-reject-sub")))) {
             showFeedback(isAr ? "تم رفض الإضافة وحذفها." : "Ajout refusé.", true);
             renderActiveView();
           }
@@ -1000,7 +761,6 @@
 
     function updateHeader() {
       applySiteLanguage();
-
       const acc = getAccountKey();
       const reads = state.notifReadsByAccount[acc] || {};
       const unread = state.notifications.filter(n => !reads[n.id]).length;
@@ -1008,19 +768,14 @@
       badge.textContent = String(unread);
       badge.classList.toggle("hidden", unread === 0);
 
-      const cards = (state.personalRevise && Array.isArray(state.personalRevise.cards))
-        ? state.personalRevise.cards
-        : [];
+      const cards = (state.personalRevise && Array.isArray(state.personalRevise.cards)) ? state.personalRevise.cards : [];
       const dueCount = cards.filter(isCardDueToday).length;
-      document.getElementById("reviseCountLabel").textContent =
-        state.lang === "ar" ? `الريفيزي (${dueCount})` : `Réviser (${dueCount})`;
+      document.getElementById("reviseCountLabel").textContent = state.lang === "ar" ? `الريفيزي (${dueCount})` : `Réviser (${dueCount})`;
 
       document.querySelectorAll(".sec-tab").forEach(tab => {
         const isAct = tab.getAttribute("data-sec") === state.activeSection;
         tab.className = `sec-tab py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer ${
-          isAct
-            ? "bg-blue-600 text-white shadow-sm"
-            : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+          isAct ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
         }`;
       });
     }
@@ -1029,10 +784,7 @@
       updateHeader();
       const box = document.getElementById("mainContentContainer");
       const sec = state.activeSection;
-      if (sec === "none") {
-        box.innerHTML = "";
-        return;
-      }
+      if (sec === "none") { box.innerHTML = ""; return; }
       if (sec === "planning") renderPlanningView(box);
       else if (sec === "cours") renderCoursView(box);
       else if (sec === "resumes") renderResumesView(box);
@@ -1089,7 +841,6 @@
               </span>
             </summary>
             <div class="mt-4 space-y-2.5">
-              <p class="text-xs text-slate-500">${isAr ? "إنجازك هنا خاص بحسابك فقط ولا يظهر لغيرك." : "Votre progression est privée et liée à votre compte."}</p>
               ${today.items.map(it => {
                 const done = Boolean((state.personalPlanning.completedToday || {})[it.code]);
                 return `
@@ -1241,9 +992,7 @@
     function renderCoursView(box) {
       const isAr = state.lang === "ar";
       const mats = state.coursHub.materials;
-      if (!mats.some(m => m.id === state.coursHub.selectedMaterialId)) {
-        state.coursHub.selectedMaterialId = mats.length ? mats[0].id : "";
-      }
+      if (!mats.some(m => m.id === state.coursHub.selectedMaterialId)) state.coursHub.selectedMaterialId = mats.length ? mats[0].id : "";
       const selectedMat = mats.find(m => m.id === state.coursHub.selectedMaterialId) || mats[0];
       const cat = state.coursHub.activeCategory || "cours";
       const files = selectedMat ? selectedMat.files[cat] || [] : [];
@@ -1254,92 +1003,57 @@
           <div class="flex items-center justify-between gap-3 flex-wrap border-b border-slate-100 dark:border-slate-800 pb-4">
             <div>
               <h2 class="text-xl font-extrabold">📖 ${isAr ? "الكور والأعمال الموجهة والامتحانات" : "Cours, TDs & Examens"}</h2>
-              <p class="text-xs text-slate-500 mt-0.5">
-                ${owner
-                  ? (isAr ? "أنت متصل بحساب المالك: يمكنك إضافة وحذف الملفات والمواد مباشرة." : "Mode propriétaire : ajout et suppression directs.")
-                  : (isAr ? "يمكنك اقتراح ملف جديد وسيظهر للجميع بعد موافقة المالك." : "Vous pouvez proposer un fichier à valider par le propriétaire.")}
-              </p>
+              <p class="text-xs text-slate-500 mt-0.5">${owner ? (isAr ? "حساب المالك: إضافة وحذف مباشر." : "Propriétaire : ajout et suppression directs.") : (isAr ? "أرسل ملفاً للمراجعة ليظهر للمالك في حسابه ويقبله." : "Proposez un fichier à valider par le propriétaire.")}</p>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
-              ${owner && selectedMat && selectedMat.isCustom ? `
-                <button id="deleteSelectedMatBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
-                  🗑️ ${isAr ? "حذف المادة" : "Supprimer le module"}
-                </button>
-              ` : ""}
-              <button id="toggleAddMatBtn" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">
-                + ${isAr ? "إضافة مادة جديدة" : "Ajouter un module"}
-              </button>
+              ${owner && selectedMat && selectedMat.isCustom ? `<button id="deleteSelectedMatBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">🗑️ ${isAr ? "حذف المادة" : "Supprimer le module"}</button>` : ""}
+              <button id="toggleAddMatBtn" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">+ ${isAr ? "إضافة مادة" : "Ajouter un module"}</button>
             </div>
           </div>
 
           ${state.coursHub.showAddMatForm ? `
             <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center gap-2.5 flex-wrap">
-              <input id="newMatNameInput" type="text" placeholder="${isAr ? "اسم المادة الجديدة..." : "Nom du nouveau module..."}" class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
-              <button id="saveNewMatBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">${isAr ? "حفظ المادة" : "Enregistrer"}</button>
+              <input id="newMatNameInput" type="text" placeholder="${isAr ? "اسم المادة الجديدة..." : "Nom du module..."}" class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
+              <button id="saveNewMatBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">${isAr ? "حفظ" : "Enregistrer"}</button>
             </div>
           ` : ""}
 
           <div class="flex items-center gap-2 flex-wrap">
-            ${mats.map(m => {
-              const active = selectedMat && m.id === selectedMat.id;
-              return `
-                <button type="button" data-mat-id="${m.id}" class="mat-pill-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
-                  active
-                    ? "bg-blue-600 text-white shadow-sm"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200/70"
-                }">
-                  ${displayModName(m.name)}
-                </button>
-              `;
-            }).join("")}
+            ${mats.map(m => `
+              <button type="button" data-mat-id="${m.id}" class="mat-pill-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                selectedMat && m.id === selectedMat.id ? "bg-blue-600 text-white shadow-sm" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+              }">${displayModName(m.name)}</button>
+            `).join("")}
           </div>
 
           <div class="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3 flex-wrap">
             ${[
               { id: "cours", label: isAr ? "📘 الكور" : "📘 Cours" },
-              { id: "tds", label: isAr ? "📝 الأعمال الموجهة (TDs)" : "📝 TDs" },
+              { id: "tds", label: isAr ? "📝 الأعمال الموجهة" : "📝 TDs" },
               { id: "examens", label: isAr ? "📄 الامتحانات" : "📄 Examens" }
             ].map(t => `
               <button type="button" data-cat-tab="${t.id}" class="cat-tab-btn px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
-                cat === t.id
-                  ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
-              }">
-                ${t.label}
-              </button>
+                cat === t.id ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+              }">${t.label}</button>
             `).join("")}
           </div>
 
           <form id="addCoursFileForm" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 flex items-center gap-3 flex-wrap">
-            <input id="coursFileInput" type="file" class="text-xs font-semibold flex-1 min-w-[200px]" />
+            <input id="coursFileInput" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg" class="text-xs font-semibold flex-1 min-w-[200px]" />
             <input id="coursFileTitleInput" type="text" placeholder="${isAr ? "أو اكتب اسم الملف..." : "Ou saisissez le nom du fichier..."}" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold flex-1 min-w-[200px]" />
-            <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">
-              ${owner ? (isAr ? "إضافة الملف" : "Ajouter") : (isAr ? "إرسال للمراجعة" : "Proposer")}
-            </button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">${owner ? (isAr ? "إضافة الملف" : "Ajouter") : (isAr ? "إرسال للمراجعة" : "Proposer")}</button>
           </form>
 
           <div class="space-y-2.5">
-            ${files.length === 0 ? `
-              <div class="p-6 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500 font-bold">
-                ${isAr ? "لا توجد ملفات في هذا التصنيف حالياً." : "Aucun fichier dans cette catégorie."}
-              </div>
-            ` : files.map(f => `
+            ${files.length === 0 ? `<div class="p-6 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500 font-bold">${isAr ? "لا توجد ملفات في هذا التصنيف حالياً." : "Aucun fichier."}</div>` : files.map(f => `
               <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <span class="text-lg">📎</span>
-                  ${f.url && f.url !== "#"
-                    ? `<a href="${f.url}" target="_blank" rel="noopener noreferrer" class="text-xs sm:text-sm font-extrabold text-blue-600 dark:text-blue-400 hover:underline truncate">${f.name}</a>`
-                    : `<span class="text-xs sm:text-sm font-extrabold truncate">${f.name}</span>`}
+                  ${f.url && f.url !== "#" ? `<a href="${f.url}" target="_blank" rel="noopener noreferrer" class="text-xs sm:text-sm font-extrabold text-blue-600 dark:text-blue-400 hover:underline truncate">${f.name}</a>` : `<span class="text-xs sm:text-sm font-extrabold truncate">${f.name}</span>`}
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
-                  <span class="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-[11px] font-extrabold uppercase">
-                    ${f.kind || "FILE"}
-                  </span>
-                  ${owner ? `
-                    <button type="button" data-del-cours-file="${f.id}" class="del-cours-file-btn px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">
-                      ${isAr ? "حذف 🗑️" : "Supprimer 🗑️"}
-                    </button>
-                  ` : ""}
+                  <span class="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-[11px] font-extrabold uppercase">${f.kind || "FILE"}</span>
+                  ${owner ? `<button type="button" data-del-cours-file="${f.id}" class="del-cours-file-btn px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">${isAr ? "حذف 🗑️" : "Supprimer 🗑️"}</button>` : ""}
                 </div>
               </div>
             `).join("")}
@@ -1350,21 +1064,14 @@
       `;
 
       bindPendingModerationEvents(box);
-
-      box.querySelector("#toggleAddMatBtn")?.addEventListener("click", () => {
-        state.coursHub.showAddMatForm = !state.coursHub.showAddMatForm;
-        renderActiveView();
-      });
-
+      box.querySelector("#toggleAddMatBtn")?.addEventListener("click", () => { state.coursHub.showAddMatForm = !state.coursHub.showAddMatForm; renderActiveView(); });
       box.querySelector("#deleteSelectedMatBtn")?.addEventListener("click", async () => {
         if (!owner || !selectedMat || !selectedMat.isCustom) return;
         state.coursHub.materials = state.coursHub.materials.filter(m => m.id !== selectedMat.id);
         state.coursHub.selectedMaterialId = state.coursHub.materials[0]?.id || "";
         await persistSharedState();
-        showFeedback(isAr ? "تم حذف المادة." : "Module supprimé.");
         renderActiveView();
       });
-
       box.querySelector("#saveNewMatBtn")?.addEventListener("click", async () => {
         const val = (box.querySelector("#newMatNameInput")?.value || "").trim();
         if (!val) return;
@@ -1373,64 +1080,34 @@
         state.coursHub.selectedMaterialId = newMat.id;
         state.coursHub.showAddMatForm = false;
         await persistSharedState();
-        showFeedback(isAr ? "تمت إضافة المادة الجديدة." : "Module ajouté.");
         renderActiveView();
       });
-
-      box.querySelectorAll(".mat-pill-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          state.coursHub.selectedMaterialId = btn.getAttribute("data-mat-id");
-          renderActiveView();
-        });
-      });
-
-      box.querySelectorAll(".cat-tab-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          state.coursHub.activeCategory = btn.getAttribute("data-cat-tab");
-          renderActiveView();
-        });
-      });
-
+      box.querySelectorAll(".mat-pill-btn").forEach(btn => btn.addEventListener("click", () => { state.coursHub.selectedMaterialId = btn.getAttribute("data-mat-id"); renderActiveView(); }));
+      box.querySelectorAll(".cat-tab-btn").forEach(btn => btn.addEventListener("click", () => { state.coursHub.activeCategory = btn.getAttribute("data-cat-tab"); renderActiveView(); }));
       box.querySelectorAll(".del-cours-file-btn").forEach(btn => {
         btn.addEventListener("click", async () => {
           if (!owner || !selectedMat) return;
-          const fileId = Number(btn.getAttribute("data-del-cours-file"));
-          selectedMat.files[cat] = (selectedMat.files[cat] || []).filter(f => f.id !== fileId);
+          selectedMat.files[cat] = (selectedMat.files[cat] || []).filter(f => f.id !== Number(btn.getAttribute("data-del-cours-file")));
           await persistSharedState();
-          showFeedback(isAr ? "تم حذف الملف." : "Fichier supprimé.");
           renderActiveView();
         });
       });
-
       box.querySelector("#addCoursFileForm")?.addEventListener("submit", async e => {
         e.preventDefault();
         const fileObj = box.querySelector("#coursFileInput")?.files?.[0];
         const customName = (box.querySelector("#coursFileTitleInput")?.value || "").trim();
         if ((!fileObj && !customName) || !selectedMat) {
-          showFeedback(isAr ? "يرجى اختيار ملف أو كتابة اسم له." : "Choisissez ou nommez un fichier.", true);
+          showFeedback(isAr ? "يرجى اختيار ملف PDF أو كتابة اسم له." : "Choisissez un fichier ou un nom.", true);
           return;
         }
         const uploaded = await uploadFileToCloudOrFallback(fileObj, customName);
         if (owner) {
-          selectedMat.files[cat].unshift({
-            id: Date.now(),
-            name: uploaded.fileName,
-            kind: uploaded.fileKind,
-            url: uploaded.fileUrl
-          });
+          selectedMat.files[cat].unshift({ id: Date.now(), name: uploaded.fileName, kind: uploaded.fileKind, url: uploaded.fileUrl });
           await persistSharedState();
           showFeedback(isAr ? "تمت إضافة الملف مباشرة." : "Fichier ajouté.");
         } else {
-          await submitPendingContribution({
-            section: "cours",
-            moduleName: selectedMat.name,
-            category: cat,
-            title: uploaded.fileName,
-            fileName: uploaded.fileName,
-            fileKind: uploaded.fileKind,
-            fileUrl: uploaded.fileUrl
-          });
-          showFeedback(isAr ? "تم إرسال الملف للمالك للمراجعة؛ سيظهر للجميع بعد قبوله." : "Fichier envoyé pour validation.");
+          await submitPendingContribution({ section: "cours", moduleName: selectedMat.name, category: cat, title: uploaded.fileName, fileName: uploaded.fileName, fileKind: uploaded.fileKind, fileUrl: uploaded.fileUrl });
+          showFeedback(isAr ? "تم إرسال الملف للمراجعة؛ سيظهر للمالك عند تحديث الصفحة في حسابه." : "Envoyé pour validation.");
         }
         renderActiveView();
       });
@@ -1439,9 +1116,7 @@
     function renderResumesView(box) {
       const isAr = state.lang === "ar";
       const mats = state.resumesHub.materials;
-      if (!state.resumesHub.selectedMaterial && mats.length) {
-        state.resumesHub.selectedMaterial = mats[0];
-      }
+      if (!state.resumesHub.selectedMaterial && mats.length) state.resumesHub.selectedMaterial = mats[0];
       const selMat = state.resumesHub.selectedMaterial;
       const list = Array.isArray(state.resumesHub.items[selMat]) ? state.resumesHub.items[selMat] : [];
       const owner = isOwnerUser();
@@ -1461,12 +1136,8 @@
           <div class="flex items-center gap-2 flex-wrap">
             ${mats.map(m => `
               <button type="button" data-res-mat="${m}" class="res-mat-btn px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
-                m === selMat
-                  ? "bg-blue-600 text-white"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
-              }">
-                ${displayModName(m)}
-              </button>
+                m === selMat ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+              }">${displayModName(m)}</button>
             `).join("")}
           </div>
 
@@ -1475,33 +1146,21 @@
               <input id="ficheTitleInput" type="text" placeholder="${isAr ? "عنوان الملخص..." : "Titre du résumé..."}" class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
               <div class="flex items-center gap-3 flex-wrap">
                 <input id="ficheFileInput" type="file" class="text-xs font-semibold flex-1" />
-                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">
-                  ${owner ? (isAr ? "نشر الملخص" : "Publier") : (isAr ? "إرسال للمراجعة" : "Envoyer")}
-                </button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">${owner ? (isAr ? "نشر الملخص" : "Publier") : (isAr ? "إرسال للمراجعة" : "Envoyer")}</button>
               </div>
             </form>
           ` : ""}
 
           <div class="space-y-2.5">
-            ${list.length === 0 ? `
-              <div class="p-6 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500 font-bold">
-                ${isAr ? "لا توجد ملخصات منشورة لهذه المادة بعد." : "Aucun résumé disponible pour ce module."}
-              </div>
-            ` : list.map(item => `
+            ${list.length === 0 ? `<div class="p-6 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500 font-bold">${isAr ? "لا توجد ملخصات منشورة لهذه المادة بعد." : "Aucun résumé disponible."}</div>` : list.map(item => `
               <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
                 <div class="min-w-0">
                   <div class="text-sm font-extrabold truncate">${item.title}</div>
                   <div class="text-xs text-slate-500 truncate">${item.fileName}</div>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
-                  <span class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">
-                    ${isAr ? "ملخص" : "Fiche"}
-                  </span>
-                  ${owner ? `
-                    <button type="button" data-del-resume-id="${item.id}" class="del-resume-btn px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
-                      ${isAr ? "حذف 🗑️" : "Supprimer 🗑️"}
-                    </button>
-                  ` : ""}
+                  <span class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">${isAr ? "ملخص" : "Fiche"}</span>
+                  ${owner ? `<button type="button" data-del-resume-id="${item.id}" class="del-resume-btn px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">${isAr ? "حذف 🗑️" : "Supprimer 🗑️"}</button>` : ""}
                 </div>
               </div>
             `).join("")}
@@ -1512,62 +1171,30 @@
       `;
 
       bindPendingModerationEvents(box);
-
-      box.querySelector("#toggleFicheFormBtn")?.addEventListener("click", () => {
-        state.resumesHub.showAddFicheForm = !state.resumesHub.showAddFicheForm;
-        renderActiveView();
-      });
-
-      box.querySelectorAll(".res-mat-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          state.resumesHub.selectedMaterial = btn.getAttribute("data-res-mat");
-          renderActiveView();
-        });
-      });
-
+      box.querySelector("#toggleFicheFormBtn")?.addEventListener("click", () => { state.resumesHub.showAddFicheForm = !state.resumesHub.showAddFicheForm; renderActiveView(); });
+      box.querySelectorAll(".res-mat-btn").forEach(btn => btn.addEventListener("click", () => { state.resumesHub.selectedMaterial = btn.getAttribute("data-res-mat"); renderActiveView(); }));
       box.querySelectorAll(".del-resume-btn").forEach(btn => {
         btn.addEventListener("click", async () => {
           if (!owner) return;
           const itemId = Number(btn.getAttribute("data-del-resume-id"));
           state.resumesHub.items[selMat] = (state.resumesHub.items[selMat] || []).filter(it => it.id !== itemId);
           await persistSharedState();
-          showFeedback(isAr ? "تم حذف الملخص." : "Résumé supprimé.");
           renderActiveView();
         });
       });
-
       box.querySelector("#addFicheForm")?.addEventListener("submit", async e => {
         e.preventDefault();
         const title = (box.querySelector("#ficheTitleInput")?.value || "").trim();
         const fileObj = box.querySelector("#ficheFileInput")?.files?.[0];
-        if (!title && !fileObj) {
-          showFeedback(isAr ? "يرجى إدخال عنوان أو اختيار ملف." : "Entrez un titre ou un fichier.", true);
-          return;
-        }
+        if (!title && !fileObj) return;
         const uploaded = await uploadFileToCloudOrFallback(fileObj, `${title || "Resume"}.pdf`);
         const finalTitle = title || uploaded.fileName;
-
         if (owner) {
           if (!Array.isArray(state.resumesHub.items[selMat])) state.resumesHub.items[selMat] = [];
-          state.resumesHub.items[selMat].unshift({
-            id: Date.now(),
-            title: finalTitle,
-            fileName: uploaded.fileName,
-            kind: uploaded.fileKind,
-            url: uploaded.fileUrl
-          });
+          state.resumesHub.items[selMat].unshift({ id: Date.now(), title: finalTitle, fileName: uploaded.fileName, kind: uploaded.fileKind, url: uploaded.fileUrl });
           await persistSharedState();
-          showFeedback(isAr ? "تم نشر الملخص." : "Résumé publié.");
         } else {
-          await submitPendingContribution({
-            section: "resumes",
-            moduleName: selMat,
-            title: finalTitle,
-            fileName: uploaded.fileName,
-            fileKind: uploaded.fileKind,
-            fileUrl: uploaded.fileUrl
-          });
-          showFeedback(isAr ? "تم إرسال الملخص للمالك للمراجعة؛ سيظهر للجميع بعد قبوله." : "Résumé envoyé pour validation.");
+          await submitPendingContribution({ section: "resumes", moduleName: selMat, title: finalTitle, fileName: uploaded.fileName, fileKind: uploaded.fileKind, fileUrl: uploaded.fileUrl });
         }
         state.resumesHub.showAddFicheForm = false;
         renderActiveView();
@@ -1588,7 +1215,7 @@
           <div class="flex items-center justify-between gap-3 flex-wrap border-b border-slate-100 dark:border-slate-800 pb-4">
             <div>
               <h2 class="text-xl font-extrabold">🎬 ${isAr ? "الفيديوهات التعليمية" : "Vidéos explicatives"}</h2>
-              <p class="text-xs text-slate-500 mt-0.5">${isAr ? "شروحات مرئية لكل مادة مع تتبع حالة المشاهدة." : "Vidéos par module avec suivi de visionnage."}</p>
+              <p class="text-xs text-slate-500 mt-0.5">${isAr ? "شروحات مرئية لكل مادة مع تتبع حالة المشاهدة." : "Vidéos par module."}</p>
             </div>
             <button id="toggleVidFormBtn" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">
               + ${owner ? (isAr ? "إضافة فيديو" : "Ajouter une vidéo") : (isAr ? "اقتراح فيديو" : "Proposer une vidéo")}
@@ -1598,12 +1225,8 @@
           <div class="flex items-center gap-2 flex-wrap">
             ${mats.map(m => `
               <button type="button" data-vid-mat="${m}" class="vid-mat-btn px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
-                m === selMat
-                  ? "bg-blue-600 text-white"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
-              }">
-                ${displayModName(m)}
-              </button>
+                m === selMat ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+              }">${displayModName(m)}</button>
             `).join("")}
           </div>
 
@@ -1611,18 +1234,12 @@
             <form id="addVidForm" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-3 gap-3">
               <input id="vidTitleInput" type="text" placeholder="${isAr ? "عنوان الفيديو..." : "Titre de la vidéo..."}" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold" />
               <input id="vidUrlInput" type="url" placeholder="${isAr ? "رابط YouTube..." : "Lien YouTube..."}" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold" />
-              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">
-                ${owner ? (isAr ? "نشر الفيديو" : "Publier") : (isAr ? "إرسال للمراجعة" : "Envoyer")}
-              </button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">${owner ? (isAr ? "نشر الفيديو" : "Publier") : (isAr ? "إرسال للمراجعة" : "Envoyer")}</button>
             </form>
           ` : ""}
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            ${list.length === 0 ? `
-              <div class="col-span-full p-6 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500 font-bold">
-                ${isAr ? "لا توجد فيديوهات في هذه المادة حالياً." : "Aucune vidéo dans ce module."}
-              </div>
-            ` : list.map(v => {
+            ${list.length === 0 ? `<div class="col-span-full p-6 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500 font-bold">${isAr ? "لا توجد فيديوهات في هذه المادة حالياً." : "Aucune vidéo."}</div>` : list.map(v => {
               const isVu = Boolean(vuMap[v.id]);
               return `
                 <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
@@ -1630,22 +1247,12 @@
                     <div class="font-extrabold text-sm">${v.title}</div>
                     <div class="flex items-center gap-1.5 shrink-0">
                       <button type="button" data-vu-id="${v.id}" class="vu-toggle-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer ${
-                        isVu
-                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
-                          : "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
-                      }">
-                        ${isVu ? (isAr ? "✓ تمت المشاهدة" : "✓ Vu") : (isAr ? "تحديد كمشاهد" : "Marquer vu")}
-                      </button>
-                      ${owner ? `
-                        <button type="button" data-del-vid-id="${v.id}" class="del-vid-btn px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">
-                          ${isAr ? "حذف 🗑️" : "Supprimer 🗑️"}
-                        </button>
-                      ` : ""}
+                        isVu ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" : "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                      }">${isVu ? (isAr ? "✓ تمت المشاهدة" : "✓ Vu") : (isAr ? "تحديد كمشاهد" : "Marquer vu")}</button>
+                      ${owner ? `<button type="button" data-del-vid-id="${v.id}" class="del-vid-btn px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">${isAr ? "حذف 🗑️" : "Supprimer 🗑️"}</button>` : ""}
                     </div>
                   </div>
-                  <a href="${v.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-blue-600 dark:text-blue-400 hover:underline">
-                    <span>▶ ${isAr ? "فتح الفيديو" : "Ouvrir la vidéo"}</span>
-                  </a>
+                  <a href="${v.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-blue-600 dark:text-blue-400 hover:underline">▶ ${isAr ? "فتح الفيديو" : "Ouvrir la vidéo"}</a>
                 </div>
               `;
             }).join("")}
@@ -1656,19 +1263,8 @@
       `;
 
       bindPendingModerationEvents(box);
-
-      box.querySelector("#toggleVidFormBtn")?.addEventListener("click", () => {
-        state.videosHub.showAddForm = !state.videosHub.showAddForm;
-        renderActiveView();
-      });
-
-      box.querySelectorAll(".vid-mat-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          state.videosHub.selectedMatName = btn.getAttribute("data-vid-mat");
-          renderActiveView();
-        });
-      });
-
+      box.querySelector("#toggleVidFormBtn")?.addEventListener("click", () => { state.videosHub.showAddForm = !state.videosHub.showAddForm; renderActiveView(); });
+      box.querySelectorAll(".vid-mat-btn").forEach(btn => btn.addEventListener("click", () => { state.videosHub.selectedMatName = btn.getAttribute("data-vid-mat"); renderActiveView(); }));
       box.querySelectorAll(".vu-toggle-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           const vidId = Number(btn.getAttribute("data-vu-id"));
@@ -1677,33 +1273,25 @@
           renderActiveView();
         });
       });
-
       box.querySelectorAll(".del-vid-btn").forEach(btn => {
         btn.addEventListener("click", async () => {
           if (!owner) return;
           const vidId = Number(btn.getAttribute("data-del-vid-id"));
           state.videosHub.items = state.videosHub.items.filter(v => v.id !== vidId);
           await persistSharedState();
-          showFeedback(isAr ? "تم حذف الفيديو." : "Vidéo supprimée.");
           renderActiveView();
         });
       });
-
       box.querySelector("#addVidForm")?.addEventListener("submit", async e => {
         e.preventDefault();
         const title = (box.querySelector("#vidTitleInput")?.value || "").trim();
         const url = (box.querySelector("#vidUrlInput")?.value || "").trim();
-        if (!title || !url) {
-          showFeedback(isAr ? "يرجى إدخال عنوان الفيديو ورابطه." : "Entrez le titre et le lien.", true);
-          return;
-        }
+        if (!title || !url) return;
         if (owner) {
           state.videosHub.items.unshift({ id: Date.now(), moduleName: selMat, title, url });
           await persistSharedState();
-          showFeedback(isAr ? "تمت إضافة الفيديو." : "Vidéo ajoutée.");
         } else {
           await submitPendingContribution({ section: "videos", moduleName: selMat, title, url });
-          showFeedback(isAr ? "تم إرسال الفيديو للمالك للمراجعة؛ سيظهر للجميع بعد قبوله." : "Vidéo envoyée pour validation.");
         }
         state.videosHub.showAddForm = false;
         renderActiveView();
@@ -1718,11 +1306,7 @@
         <div class="rafiq-panel p-5 sm:p-6 space-y-5">
           <div>
             <h2 class="text-xl font-extrabold">📝 ${isAr ? "النوتس والإعلانات" : "Notes & Annonces"}</h2>
-            <p class="text-xs text-slate-500 mt-0.5">
-              ${owner
-                ? (isAr ? "نشر وحذف الإعلانات والملاحظات يتم فوراً." : "Publication et suppression immédiates.")
-                : (isAr ? "يمكنك اقتراح إعلان أو ملاحظة ليراجعها المالك قبل نشرها للجميع." : "Proposez une note à valider par le propriétaire.")}
-            </p>
+            <p class="text-xs text-slate-500 mt-0.5">${owner ? (isAr ? "نشر وحذف الإعلانات والملاحظات يتم فوراً." : "Publication immédiate.") : (isAr ? "اقترح إعلاناً ليراجعه المالك قبل نشره." : "Proposez une note à valider.")}</p>
           </div>
 
           <form id="addNoteForm" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
@@ -1738,9 +1322,7 @@
             <textarea id="noteBodyInput" rows="3" placeholder="${isAr ? "اكتب تفاصيل الإعلان أو الملاحظة هنا..." : "Détails de la note..."}" class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold"></textarea>
             <div class="flex items-center justify-between gap-3 flex-wrap">
               <input id="noteFileInput" type="file" class="text-xs font-semibold" />
-              <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">
-                ${owner ? (isAr ? "نشر الإعلان" : "Publier") : (isAr ? "إرسال للمراجعة" : "Envoyer")}
-              </button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">${owner ? (isAr ? "نشر الإعلان" : "Publier") : (isAr ? "إرسال للمراجعة" : "Envoyer")}</button>
             </div>
           </form>
 
@@ -1749,20 +1331,14 @@
               <article class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-2">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <div class="flex items-center gap-2">
-                    <span class="px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200 text-[11px] font-extrabold">
-                      ${n.category}
-                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200 text-[11px] font-extrabold">${n.category}</span>
                     <span class="text-[11px] text-slate-400 font-bold">${n.createdAt}</span>
                   </div>
-                  ${owner ? `
-                    <button type="button" data-del-note-id="${n.id}" class="del-note-btn px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
-                      ${isAr ? "حذف 🗑️" : "Supprimer 🗑️"}
-                    </button>
-                  ` : ""}
+                  ${owner ? `<button type="button" data-del-note-id="${n.id}" class="del-note-btn px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">${isAr ? "حذف 🗑️" : "Supprimer 🗑️"}</button>` : ""}
                 </div>
                 <h3 class="text-sm sm:text-base font-extrabold">${n.title}</h3>
                 ${n.body ? `<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${n.body}</p>` : ""}
-                ${n.fileName ? `<div class="text-xs font-bold text-blue-600">📎 ${isAr ? "مرفق:" : "Pièce jointe :"} ${n.fileName}</div>` : ""}
+                ${n.fileName ? `<div class="text-xs font-bold text-blue-600">📎 ${n.fileName}</div>` : ""}
               </article>
             `).join("")}
           </div>
@@ -1772,7 +1348,6 @@
       `;
 
       bindPendingModerationEvents(box);
-
       box.querySelectorAll(".del-note-btn").forEach(btn => {
         btn.addEventListener("click", async () => {
           if (!owner) return;
@@ -1780,57 +1355,25 @@
           state.notesList = state.notesList.filter(n => n.id !== noteId);
           state.notifications = state.notifications.filter(notif => notif.relatedNoteId !== noteId);
           await persistSharedState();
-          showFeedback(isAr ? "تم حذف الملاحظة/الإعلان." : "Note supprimée.");
           renderActiveView();
         });
       });
-
       box.querySelector("#addNoteForm")?.addEventListener("submit", async e => {
         e.preventDefault();
         const title = (box.querySelector("#noteTitleInput")?.value || "").trim();
         const category = box.querySelector("#noteCatInput")?.value || "Annonce Université";
         const body = (box.querySelector("#noteBodyInput")?.value || "").trim();
         const fileObj = box.querySelector("#noteFileInput")?.files?.[0];
-
-        if (!title && !body && !fileObj) {
-          showFeedback(isAr ? "يرجى كتابة عنوان أو محتوى للإعلان." : "Saisissez un titre ou un contenu.", true);
-          return;
-        }
+        if (!title && !body && !fileObj) return;
         const finalTitle = title || (isAr ? "ملاحظة جديدة" : "Nouvelle note");
         const uploaded = fileObj ? await uploadFileToCloudOrFallback(fileObj, fileObj.name) : { fileName: "", fileKind: "", fileUrl: "#" };
-
         if (owner) {
-          const newNote = {
-            id: Date.now(),
-            title: finalTitle,
-            category,
-            body,
-            fileName: uploaded.fileName,
-            fileKind: uploaded.fileKind,
-            fileUrl: uploaded.fileUrl,
-            createdAt: isAr ? "الآن" : "Maintenant"
-          };
+          const newNote = { id: Date.now(), title: finalTitle, category, body, fileName: uploaded.fileName, fileKind: uploaded.fileKind, fileUrl: uploaded.fileUrl, createdAt: isAr ? "الآن" : "Maintenant" };
           state.notesList.unshift(newNote);
-          state.notifications.unshift({
-            id: Date.now() + 1,
-            title: isAr ? `إعلان جديد (${category}): ${finalTitle}` : `Nouvelle note (${category}) : ${finalTitle}`,
-            body: body || (uploaded.fileName ? `${isAr ? "ملف مرفق:" : "Fichier :"} ${uploaded.fileName}` : (isAr ? "إعلان منشور في النوتس" : "Note publiée")),
-            time: isAr ? "الآن" : "Maintenant",
-            relatedNoteId: newNote.id
-          });
+          state.notifications.unshift({ id: Date.now() + 1, title: isAr ? `إعلان جديد (${category}): ${finalTitle}` : `Nouvelle note (${category}) : ${finalTitle}`, body: body || uploaded.fileName || finalTitle, time: isAr ? "الآن" : "Maintenant", relatedNoteId: newNote.id });
           await persistSharedState();
-          showFeedback(isAr ? "تم نشر الإعلان وإرسال إشعار." : "Note publiée.");
         } else {
-          await submitPendingContribution({
-            section: "notes",
-            title: finalTitle,
-            category,
-            body,
-            fileName: uploaded.fileName,
-            fileKind: uploaded.fileKind,
-            fileUrl: uploaded.fileUrl
-          });
-          showFeedback(isAr ? "تم إرسال الإعلان للمالك للمراجعة؛ سيظهر للجميع بعد قبوله." : "Note envoyée pour validation.");
+          await submitPendingContribution({ section: "notes", title: finalTitle, category, body, fileName: uploaded.fileName, fileKind: uploaded.fileKind, fileUrl: uploaded.fileUrl });
         }
         renderActiveView();
       });
@@ -1840,9 +1383,7 @@
       const isAr = state.lang === "ar";
       const acc = getAccountKey();
       if (!state.notifReadsByAccount[acc]) state.notifReadsByAccount[acc] = {};
-      state.notifications.forEach(n => {
-        state.notifReadsByAccount[acc][n.id] = true;
-      });
+      state.notifications.forEach(n => { state.notifReadsByAccount[acc][n.id] = true; });
       updateHeader();
 
       box.innerHTML = `
@@ -1851,7 +1392,6 @@
             <h2 class="text-xl font-extrabold">🔔 ${isAr ? "الإشعارات" : "Notifications"}</h2>
             <span class="text-xs font-bold text-slate-500">${state.notifications.length} ${isAr ? "إشعار" : "notification(s)"}</span>
           </div>
-
           <div class="space-y-2.5">
             ${state.notifications.map(n => `
               <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-1">
@@ -1891,20 +1431,12 @@
           <div class="flex items-center justify-between gap-3 flex-wrap border-b border-slate-100 dark:border-slate-800 pb-4">
             <div>
               <h2 class="text-xl font-extrabold">🃏 ${isAr ? "الريفيزي — تكرار متباعد خاص بك" : "Réviser — Répétition espacée"}</h2>
-              <p class="text-xs text-slate-500 mt-0.5">
-                ${isAr
-                  ? `اختياراتك الأربعة تحدد متى تعود البطاقة لك أنت فقط (${allCards.filter(isCardDueToday).length} مستحقة اليوم من أصل ${allCards.length}).`
-                  : `Vos 4 choix planifient la prochaine révision (${allCards.filter(isCardDueToday).length} due(s) aujourd'hui sur ${allCards.length}).`}
-              </p>
+              <p class="text-xs text-slate-500 mt-0.5">${isAr ? `اختياراتك الأربعة تحدد متى تعود البطاقة (${allCards.filter(isCardDueToday).length} مستحقة اليوم من أصل ${allCards.length}).` : `${allCards.filter(isCardDueToday).length} carte(s) due(s) aujourd'hui sur ${allCards.length}.`}</p>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
               <button id="toggleDueModeBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
-                onlyDue
-                  ? "bg-blue-600 text-white"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
-              }">
-                ${onlyDue ? (isAr ? "مستحقة اليوم فقط" : "Dues aujourd'hui") : (isAr ? "عرض كل البطاقات" : "Toutes les cartes")}
-              </button>
+                onlyDue ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+              }">${onlyDue ? (isAr ? "مستحقة اليوم فقط" : "Dues aujourd'hui") : (isAr ? "عرض كل البطاقات" : "Toutes les cartes")}</button>
               <select id="reviseModSelect" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-extrabold">
                 ${modulesList.map(m => `<option value="${m}" ${m === rev.reviseModule ? "selected" : ""}>${m ? displayModName(m) : (isAr ? "جميع المواد" : "Toutes les matières")}</option>`).join("")}
               </select>
@@ -1914,69 +1446,38 @@
           ${currentCard ? `
             <div class="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-4 text-center">
               <div class="flex items-center justify-center gap-2 flex-wrap">
-                <span class="inline-block px-3 py-1 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200 text-xs font-extrabold">
-                  ${displayModName(currentCard.module)} · ${isAr ? `بطاقة ${rev.reviseIndex + 1} / ${filtered.length}` : `Carte ${rev.reviseIndex + 1} / ${filtered.length}`}
-                </span>
-                <span class="inline-block px-3 py-1 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-extrabold">
-                  ${isAr ? "الموعد القادم:" : "Prochaine date :"} ${currentCard.nextReviewDate || getTodayDateKey()}
-                </span>
+                <span class="inline-block px-3 py-1 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200 text-xs font-extrabold">${displayModName(currentCard.module)} · ${rev.reviseIndex + 1} / ${filtered.length}</span>
+                <span class="inline-block px-3 py-1 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-extrabold">${isAr ? "الموعد القادم:" : "Prochaine date :"} ${currentCard.nextReviewDate || getTodayDateKey()}</span>
               </div>
 
               <h3 class="text-base sm:text-lg font-extrabold">${currentCard.question}</h3>
 
               ${rev.reviseShowAnswer ? `
-                <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-sm font-bold text-emerald-900 dark:text-emerald-200">
-                  ${currentCard.answer}
-                </div>
-
-                <div class="pt-2 space-y-2">
-                  <div class="text-xs font-extrabold text-slate-600 dark:text-slate-300">
-                    ${isAr ? "اختر تقييمك لتحديد موعد إعادة البطاقة بالتكرار المتباعد:" : "Choisissez votre rappel pour planifier la prochaine révision :"}
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                    ${REVISE_CHOICES.map(ch => `
-                      <button type="button" data-sr-choice="${ch.key}" class="sr-choice-btn p-3 rounded-xl font-extrabold text-xs cursor-pointer transition flex flex-col items-center gap-1 ${ch.btnClass}">
-                        <span>${isAr ? ch.labelAr : ch.labelFr}</span>
-                        <span class="text-[10px] opacity-90">${isAr ? ch.badgeAr : ch.badgeFr}</span>
-                      </button>
-                    `).join("")}
-                  </div>
+                <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-sm font-bold text-emerald-900 dark:text-emerald-200">${currentCard.answer}</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2">
+                  ${REVISE_CHOICES.map(ch => `
+                    <button type="button" data-sr-choice="${ch.key}" class="sr-choice-btn p-3 rounded-xl font-extrabold text-xs cursor-pointer transition flex flex-col items-center gap-1 ${ch.btnClass}">
+                      <span>${isAr ? ch.labelAr : ch.labelFr}</span>
+                      <span class="text-[10px] opacity-90">${isAr ? ch.badgeAr : ch.badgeFr}</span>
+                    </button>
+                  `).join("")}
                 </div>
               ` : `
                 <div class="pt-2">
-                  <button id="toggleAnsBtn" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer">
-                    ${isAr ? "إظهار الجواب وتقييم التذكر" : "Afficher la réponse"}
-                  </button>
+                  <button id="toggleAnsBtn" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer">${isAr ? "إظهار الجواب" : "Afficher la réponse"}</button>
                 </div>
               `}
 
               <div class="flex items-center justify-center gap-2.5 flex-wrap pt-2 border-t border-slate-200 dark:border-slate-700">
-                ${rev.reviseShowAnswer ? `
-                  <button id="hideAnsBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-extrabold cursor-pointer">
-                    ${isAr ? "إخفاء الجواب" : "Masquer la réponse"}
-                  </button>
-                ` : ""}
-                ${owner ? `
-                  <button id="deleteCurrentCardBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
-                    ${isAr ? "حذف البطاقة 🗑️" : "Supprimer 🗑️"}
-                  </button>
-                ` : ""}
-                <button id="prevCardBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-extrabold cursor-pointer">
-                  ${isAr ? "السابقة" : "Précédente"}
-                </button>
-                <button id="nextCardBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-extrabold cursor-pointer">
-                  ${isAr ? "التالية" : "Suivante"}
-                </button>
+                ${owner ? `<button id="deleteCurrentCardBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">${isAr ? "حذف البطاقة 🗑️" : "Supprimer 🗑️"}</button>` : ""}
+                <button id="prevCardBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-extrabold cursor-pointer">${isAr ? "السابقة" : "Précédente"}</button>
+                <button id="nextCardBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-extrabold cursor-pointer">${isAr ? "التالية" : "Suivante"}</button>
               </div>
             </div>
           ` : `
             <div class="p-6 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 space-y-3">
-              <div class="text-sm font-extrabold text-emerald-700 dark:text-emerald-300">
-                ${isAr ? "🎉 لا توجد بطاقات مستحقة اليوم في هذا الفلتر!" : "🎉 Aucune carte due aujourd'hui dans ce filtre."}
-              </div>
-              <button id="showAllCardsNowBtn" type="button" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold cursor-pointer">
-                ${isAr ? "عرض كل البطاقات للمراجعة الحرة" : "Afficher toutes les cartes"}
-              </button>
+              <div class="text-sm font-extrabold text-emerald-700 dark:text-emerald-300">${isAr ? "🎉 لا توجد بطاقات مستحقة اليوم في هذا الفلتر!" : "🎉 Aucune carte due aujourd'hui."}</div>
+              <button id="showAllCardsNowBtn" type="button" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold cursor-pointer">${isAr ? "عرض كل البطاقات" : "Afficher toutes les cartes"}</button>
             </div>
           `}
 
@@ -1986,146 +1487,60 @@
               <select id="newCardMod" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-bold">
                 ${DEFAULT_MODULES.map(m => `<option value="${m.name}">${displayModName(m)}</option>`).join("")}
               </select>
-              <input id="newCardQ" type="text" placeholder="${isAr ? "السؤال..." : "Question..."}" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold" />
-              <input id="newCardA" type="text" placeholder="${isAr ? "الجواب..." : "Réponse..."}" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold" />
+              <input id="newCardQ" type="text" placeholder="${isAr ? "السؤال..." : "Question..."}" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold" />
+              <input id="newCardA" type="text" placeholder="${isAr ? "الجواب..." : "Réponse..."}" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold" />
             </div>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">
-              ${isAr ? "إضافة البطاقة" : "Ajouter la carte"}
-            </button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">${isAr ? "إضافة البطاقة" : "Ajouter la carte"}</button>
           </form>
         </div>
       `;
 
-      box.querySelector("#toggleDueModeBtn")?.addEventListener("click", async () => {
-        state.personalRevise.ownerAccountKey = accKey;
-        state.personalRevise.onlyDueToday = !onlyDue;
-        state.personalRevise.reviseIndex = 0;
-        state.personalRevise.reviseShowAnswer = false;
-        await persistPersonalData();
-        renderActiveView();
-      });
-
-      box.querySelector("#showAllCardsNowBtn")?.addEventListener("click", async () => {
-        state.personalRevise.ownerAccountKey = accKey;
-        state.personalRevise.onlyDueToday = false;
-        state.personalRevise.reviseIndex = 0;
-        state.personalRevise.reviseShowAnswer = false;
-        await persistPersonalData();
-        renderActiveView();
-      });
-
-      box.querySelector("#reviseModSelect")?.addEventListener("change", async e => {
-        state.personalRevise.ownerAccountKey = accKey;
-        state.personalRevise.reviseModule = e.target.value;
-        state.personalRevise.reviseIndex = 0;
-        state.personalRevise.reviseShowAnswer = false;
-        await persistPersonalData();
-        renderActiveView();
-      });
-
-      box.querySelector("#toggleAnsBtn")?.addEventListener("click", async () => {
-        state.personalRevise.ownerAccountKey = accKey;
-        state.personalRevise.reviseShowAnswer = true;
-        await persistPersonalData();
-        renderActiveView();
-      });
-
-      box.querySelector("#hideAnsBtn")?.addEventListener("click", async () => {
-        state.personalRevise.ownerAccountKey = accKey;
-        state.personalRevise.reviseShowAnswer = false;
-        await persistPersonalData();
-        renderActiveView();
-      });
-
+      box.querySelector("#toggleDueModeBtn")?.addEventListener("click", async () => { state.personalRevise.onlyDueToday = !onlyDue; state.personalRevise.reviseIndex = 0; state.personalRevise.reviseShowAnswer = false; await persistPersonalData(); renderActiveView(); });
+      box.querySelector("#showAllCardsNowBtn")?.addEventListener("click", async () => { state.personalRevise.onlyDueToday = false; state.personalRevise.reviseIndex = 0; state.personalRevise.reviseShowAnswer = false; await persistPersonalData(); renderActiveView(); });
+      box.querySelector("#reviseModSelect")?.addEventListener("change", async e => { state.personalRevise.reviseModule = e.target.value; state.personalRevise.reviseIndex = 0; state.personalRevise.reviseShowAnswer = false; await persistPersonalData(); renderActiveView(); });
+      box.querySelector("#toggleAnsBtn")?.addEventListener("click", async () => { state.personalRevise.reviseShowAnswer = true; await persistPersonalData(); renderActiveView(); });
       box.querySelectorAll(".sr-choice-btn").forEach(btn => {
         btn.addEventListener("click", async () => {
           if (!currentCard) return;
-          const choiceKey = btn.getAttribute("data-sr-choice");
-          const choice = REVISE_CHOICES.find(c => c.key === choiceKey);
+          const choice = REVISE_CHOICES.find(c => c.key === btn.getAttribute("data-sr-choice"));
           if (!choice) return;
-
-          const todayKey = getTodayDateKey();
-          const nextDate = addDaysToDateKey(todayKey, choice.days);
-          state.personalRevise.ownerAccountKey = accKey;
-          state.personalRevise.cards = state.personalRevise.cards.map(c =>
-            c.id === currentCard.id
-              ? {
-                  ...c,
-                  lastRatingKey: choice.key,
-                  intervalDays: choice.days,
-                  nextReviewDate: nextDate
-                }
-              : c
-          );
+          const nextDate = addDaysToDateKey(getTodayDateKey(), choice.days);
+          state.personalRevise.cards = state.personalRevise.cards.map(c => c.id === currentCard.id ? { ...c, lastRatingKey: choice.key, intervalDays: choice.days, nextReviewDate: nextDate } : c);
           state.personalRevise.reviseShowAnswer = false;
-          if (onlyDue && choice.days > 0) {
-            state.personalRevise.reviseIndex = 0;
-          } else {
-            state.personalRevise.reviseIndex = (state.personalRevise.reviseIndex + 1) % Math.max(1, filtered.length);
-          }
-
+          state.personalRevise.reviseIndex = 0;
           await persistPersonalData();
-          const choiceText = isAr ? choice.labelAr : choice.labelFr;
-          showFeedback(
-            isAr
-              ? `تم تحديد "${choiceText}" — موعد المراجعة القادمة: ${nextDate}`
-              : `"${choiceText}" — Prochaine révision : ${nextDate}`
-          );
           renderActiveView();
         });
       });
-
       box.querySelector("#deleteCurrentCardBtn")?.addEventListener("click", async () => {
         if (!owner || !currentCard) return;
-        state.personalRevise.ownerAccountKey = accKey;
         state.personalRevise.cards = state.personalRevise.cards.filter(c => c.id !== currentCard.id);
         state.personalRevise.reviseIndex = 0;
-        state.personalRevise.reviseShowAnswer = false;
         await persistPersonalData();
-        showFeedback(isAr ? "تم حذف البطاقة." : "Carte supprimée.");
         renderActiveView();
       });
-
       box.querySelector("#prevCardBtn")?.addEventListener("click", async () => {
         if (!filtered.length) return;
-        state.personalRevise.ownerAccountKey = accKey;
         state.personalRevise.reviseIndex = (state.personalRevise.reviseIndex - 1 + filtered.length) % filtered.length;
         state.personalRevise.reviseShowAnswer = false;
         await persistPersonalData();
         renderActiveView();
       });
-
       box.querySelector("#nextCardBtn")?.addEventListener("click", async () => {
         if (!filtered.length) return;
-        state.personalRevise.ownerAccountKey = accKey;
         state.personalRevise.reviseIndex = (state.personalRevise.reviseIndex + 1) % filtered.length;
         state.personalRevise.reviseShowAnswer = false;
         await persistPersonalData();
         renderActiveView();
       });
-
       box.querySelector("#addCardForm")?.addEventListener("submit", async e => {
         e.preventDefault();
         const mod = box.querySelector("#newCardMod")?.value || DEFAULT_MODULES[0].name;
         const q = (box.querySelector("#newCardQ")?.value || "").trim();
         const a = (box.querySelector("#newCardA")?.value || "").trim();
-        if (!q || !a) {
-          showFeedback(isAr ? "يرجى إدخال السؤال والجواب." : "Saisissez la question et la réponse.", true);
-          return;
-        }
-        const todayKey = getTodayDateKey();
-        state.personalRevise.ownerAccountKey = accKey;
-        state.personalRevise.cards.push({
-          id: Date.now(),
-          module: mod,
-          question: q,
-          answer: a,
-          nextReviewDate: todayKey,
-          intervalDays: 0,
-          lastRatingKey: ""
-        });
+        if (!q || !a) return;
+        state.personalRevise.cards.push({ id: Date.now(), module: mod, question: q, answer: a, nextReviewDate: getTodayDateKey(), intervalDays: 0, lastRatingKey: "" });
         await persistPersonalData();
-        showFeedback(isAr ? "تمت إضافة البطاقة إلى قائمة الريفيزي الخاصة بك." : "Carte ajoutée.");
         renderActiveView();
       });
     }
@@ -2136,66 +1551,46 @@
       box.innerHTML = `
         <div class="rafiq-panel p-5 sm:p-6 space-y-4">
           <h2 class="text-xl font-extrabold">🔍 ${isAr ? "بحث شامل في المحتوى" : "Rechercher dans le contenu"}</h2>
-          <input id="globalSearchInput" type="text" placeholder="${isAr ? "ابحث عن مادة، فيديو، إعلان، أو بطاقة..." : "Rechercher un module, vidéo, annonce ou carte..."}" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
+          <input id="globalSearchInput" type="text" placeholder="${isAr ? "ابحث عن مادة، فيديو، إعلان، أو بطاقة..." : "Rechercher..."}" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
           <div id="searchResultsBox" class="space-y-2.5 text-xs"></div>
         </div>
       `;
-
       const input = box.querySelector("#globalSearchInput");
       const out = box.querySelector("#searchResultsBox");
-
       const runSearch = () => {
         const q = (input.value || "").trim().toLowerCase();
         if (!q) {
-          out.innerHTML = `<div class="text-slate-500 font-bold">${isAr ? "اكتب كلمة للبحث في المواد والفيديوهات والإعلانات وبطاقاتك." : "Saisissez un mot-clé pour rechercher."}</div>`;
+          out.innerHTML = `<div class="text-slate-500 font-bold">${isAr ? "اكتب كلمة للبحث." : "Saisissez un mot-clé."}</div>`;
           return;
         }
         const rows = [];
-        DEFAULT_MODULES.filter(m => m.name.toLowerCase().includes(q) || m.nameAr.toLowerCase().includes(q)).forEach(m => {
-          rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>${isAr ? "مادة:" : "Module :"}</b> ${displayModName(m)}</div>`);
-        });
-        state.videosHub.items.filter(v => v.title.toLowerCase().includes(q) || v.moduleName.toLowerCase().includes(q) || displayModName(v.moduleName).toLowerCase().includes(q)).forEach(v => {
-          rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>${isAr ? "فيديو" : "Vidéo"} (${displayModName(v.moduleName)}):</b> ${v.title}</div>`);
-        });
-        state.notesList.filter(n => n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q)).forEach(n => {
-          rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>${isAr ? "إعلان:" : "Annonce :"}</b> ${n.title}</div>`);
-        });
-        myCards.filter(c => c.question.toLowerCase().includes(q) || c.answer.toLowerCase().includes(q)).forEach(c => {
-          rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>${isAr ? "بطاقتك" : "Carte"} (${displayModName(c.module)}):</b> ${c.question}</div>`);
-        });
-
-        out.innerHTML = rows.length
-          ? rows.join("")
-          : `<div class="text-slate-500 font-bold">${isAr ? `لا توجد نتائج مطابقة لـ "${q}".` : `Aucun résultat pour "${q}".`}</div>`;
+        DEFAULT_MODULES.filter(m => m.name.toLowerCase().includes(q) || m.nameAr.toLowerCase().includes(q)).forEach(m => rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>${isAr ? "مادة:" : "Module :"}</b> ${displayModName(m)}</div>`));
+        state.videosHub.items.filter(v => v.title.toLowerCase().includes(q) || displayModName(v.moduleName).toLowerCase().includes(q)).forEach(v => rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>${isAr ? "فيديو:" : "Vidéo :"}</b> ${v.title}</div>`));
+        state.notesList.filter(n => n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q)).forEach(n => rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>${isAr ? "إعلان:" : "Annonce :"}</b> ${n.title}</div>`));
+        myCards.filter(c => c.question.toLowerCase().includes(q) || c.answer.toLowerCase().includes(q)).forEach(c => rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>${isAr ? "بطاقتك:" : "Carte :"}</b> ${c.question}</div>`));
+        out.innerHTML = rows.length ? rows.join("") : `<div class="text-slate-500 font-bold">${isAr ? "لا توجد نتائج." : "Aucun résultat."}</div>`;
       };
-
       input.addEventListener("input", runSearch);
       runSearch();
     }
 
     function renderLoginView(box) {
       const isAr = state.lang === "ar";
-
       if (state.currentUser.loggedIn) {
         box.innerHTML = `
           <div class="rafiq-panel p-5 sm:p-6 max-w-xl mx-auto space-y-4">
             <h2 class="text-xl font-extrabold">🔐 ${isAr ? "حسابي" : "Mon compte"}</h2>
             <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1.5 text-xs sm:text-sm">
               <div><span class="font-bold text-slate-500">${isAr ? "البريد الإلكتروني:" : "Email :"}</span> <span class="font-extrabold">${state.currentUser.email}</span></div>
-              <div><span class="font-bold text-slate-500">${isAr ? "الصلاحية:" : "Rôle :"}</span> <span class="font-extrabold">${isOwnerUser() ? (isAr ? "المالك المتحكم في كل شيء" : "Propriétaire") : (isAr ? "حساب طالب" : "Étudiant")}</span></div>
+              <div><span class="font-bold text-slate-500">${isAr ? "الصلاحية:" : "Rôle :"}</span> <span class="font-extrabold">${isOwnerUser() ? (isAr ? "المالك" : "Propriétaire") : (isAr ? "طالب" : "Étudiant")}</span></div>
             </div>
-            <button id="logoutBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
-              ${isAr ? "تسجيل الخروج" : "Déconnexion"}
-            </button>
+            <button id="logoutBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">${isAr ? "تسجيل الخروج" : "Déconnexion"}</button>
           </div>
         `;
         box.querySelector("#logoutBtn")?.addEventListener("click", async () => {
           await persistPersonalData();
           state.currentUser = { loggedIn: false, fullName: "Visiteur S5", email: "" };
-          state.personalPlanning = createDefaultPlanningState("guest");
-          state.personalRevise = createDefaultReviseState("guest");
           await loadPersonalDataForCurrentUser();
-          showFeedback(isAr ? "تم تسجيل الخروج." : "Déconnecté.");
           renderActiveView();
         });
         return;
@@ -2204,23 +1599,16 @@
       box.innerHTML = `
         <div class="rafiq-panel p-5 sm:p-6 max-w-xl mx-auto space-y-4">
           <h2 class="text-xl font-extrabold">🔐 ${isAr ? "تسجيل الدخول" : "Connexion"}</h2>
-          <p class="text-xs text-slate-500 leading-relaxed">
-            ${isAr
-              ? "أدخل حساب Gmail الخاص بك وكلمة السر الخاصة به. عند الدخول لأول مرة يتم ربط هذا الجيمايل بكلمة السر التي أدخلتها، ولن يُقبل الدخول إليه لاحقاً إلا بنفس كلمة السر."
-              : "Entrez votre adresse Gmail et votre mot de passe. Lors de la première connexion, ce compte est lié au mot de passe saisi."}
-          </p>
           <form id="loginForm" class="space-y-3">
             <div>
               <label class="block text-xs font-extrabold mb-1">${isAr ? "حساب Gmail" : "Compte Gmail"}</label>
               <input id="loginEmailInput" type="email" required placeholder="example@gmail.com" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
             </div>
             <div>
-              <label class="block text-xs font-extrabold mb-1">${isAr ? "كلمة السر الخاصة بهذا الجيمايل" : "Mot de passe"}</label>
+              <label class="block text-xs font-extrabold mb-1">${isAr ? "كلمة السر" : "Mot de passe"}</label>
               <input id="loginPassInput" type="password" required placeholder="${isAr ? "أدخل كلمة السر" : "Mot de passe"}" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
             </div>
-            <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer">
-              ${isAr ? "دخول" : "Connexion"}
-            </button>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer">${isAr ? "دخول" : "Connexion"}</button>
           </form>
         </div>
       `;
@@ -2229,44 +1617,21 @@
         e.preventDefault();
         const email = (box.querySelector("#loginEmailInput")?.value || "").trim().toLowerCase();
         const pass = box.querySelector("#loginPassInput")?.value || "";
-
         if (!email.endsWith("@gmail.com")) {
-          showFeedback(isAr ? "يرجى إدخال بريد إلكتروني ينتهي بـ @gmail.com." : "Veuillez saisir une adresse @gmail.com.", true);
+          showFeedback(isAr ? "يرجى إدخال بريد إلكتروني ينتهي بـ @gmail.com." : "Utilisez une adresse @gmail.com.", true);
           return;
         }
-        if (pass.length < 1) {
-          showFeedback(isAr ? "يرجى إدخال كلمة سر." : "Veuillez saisir un mot de passe.", true);
-          return;
-        }
-
         const creds = loadCredentialsMap();
         const passHash = await hashPassword(email, pass);
-
-        if (creds[email]) {
-          if (creds[email] !== passHash) {
-            showFeedback(isAr ? "كلمة السر غير مطابقة لكلمة السر المرتبطة بهذا الجيمايل." : "Mot de passe incorrect pour ce compte Gmail.", true);
-            return;
-          }
-        } else {
-          creds[email] = passHash;
-          saveCredentialsMap(creds);
+        if (creds[email] && creds[email] !== passHash) {
+          showFeedback(isAr ? "كلمة السر غير مطابقة." : "Mot de passe incorrect.", true);
+          return;
         }
-
-        const isOwner = email === OWNER_EMAIL.toLowerCase();
-        state.currentUser = {
-          loggedIn: true,
-          fullName: isOwner ? "Hassan" : email.split("@")[0],
-          email
-        };
-        state.personalPlanning = createDefaultPlanningState(email);
-        state.personalRevise = createDefaultReviseState(email);
+        creds[email] = passHash;
+        saveCredentialsMap(creds);
+        state.currentUser = { loggedIn: true, fullName: email === OWNER_EMAIL.toLowerCase() ? "Hassan" : email.split("@")[0], email };
         await loadPersonalDataForCurrentUser();
-        await autoRecalculateForNewDay(false);
-        showFeedback(
-          isOwner
-            ? (isAr ? "تم تسجيل الدخول بحساب المالك (hassanarhassanar4@gmail.com)." : "Connecté en tant que propriétaire.")
-            : (isAr ? `تم تسجيل الدخول بحساب ${email}.` : `Connecté avec ${email}.`)
-        );
+        await loadSharedState();
         state.activeSection = "none";
         renderActiveView();
       });
@@ -2274,11 +1639,8 @@
 
     document.querySelectorAll(".lang-switch-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        const chosen = btn.getAttribute("data-lang");
-        state.lang = chosen === "ar" ? "ar" : "fr";
-        try {
-          localStorage.setItem(LANG_STORAGE_KEY, state.lang);
-        } catch (_) {}
+        state.lang = btn.getAttribute("data-lang") === "ar" ? "ar" : "fr";
+        try { localStorage.setItem(LANG_STORAGE_KEY, state.lang); } catch (_) {}
         renderActiveView();
       });
     });
