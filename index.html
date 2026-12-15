@@ -38,12 +38,26 @@
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors">
-  <!-- شريط المظهر (الوضع الليلي / الوضع النهاري فقط) -->
+  <!-- شريط التجربة السريعة لأدوار الحسابات -->
   <div class="bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-2 text-xs">
-    <div class="max-w-6xl mx-auto flex items-center justify-end">
-      <button id="themeToggleBtn" type="button" class="px-3 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold cursor-pointer">
-        🌓 الوضع الليلي / النهاري
-      </button>
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="font-extrabold text-slate-700 dark:text-slate-300">تجربة سريعة:</span>
+        <button id="demoOwnerBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 font-bold hover:opacity-90 cursor-pointer">
+          👑 حساب الملك (hassanarhassanar4@gmail.com)
+        </button>
+        <button id="demoFriendBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold hover:border-blue-400 cursor-pointer">
+          👤 حساب الطالب
+        </button>
+        <button id="simulateNextDayBtn" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-950/70 text-indigo-800 dark:text-indigo-200 font-bold cursor-pointer">
+          ⏭ محاكاة اليوم التالي (Recalcul auto)
+        </button>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="themeToggleBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold cursor-pointer">
+          🌓 المظهر
+        </button>
+      </div>
     </div>
   </div>
 
@@ -1523,12 +1537,44 @@
         </div>
       `;
 
-    // 9. Login (أولاً البريد الإلكتروني، ثانياً كلمة السر + تغيير كلمة السر بدون كلمة السر القديمة)
+      const inp = document.getElementById("globalSearchInp");
+      const resBox = document.getElementById("globalSearchResults");
+      inp?.addEventListener("input", () => {
+        const q = inp.value.trim().toLowerCase();
+        if (!q) {
+          resBox.innerHTML = "";
+          return;
+        }
+        const out = [];
+        state.coursHub.materials.forEach(m => {
+          ["cours", "tds", "examens"].forEach(cat => {
+            (m.files[cat] || []).forEach(f => {
+              if (f.name.toLowerCase().includes(q) || m.name.toLowerCase().includes(q)) {
+                out.push(`📖 <b>Cours (${m.name})</b>: ${f.name}`);
+              }
+            });
+          });
+        });
+        state.videosHub.items.forEach(v => {
+          if (v.title.toLowerCase().includes(q) || v.moduleName.toLowerCase().includes(q)) {
+            out.push(`🎬 <b>Vidéo (${v.moduleName})</b>: ${v.title}`);
+          }
+        });
+        state.notesList.forEach(n => {
+          if (n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q)) {
+            out.push(`📝 <b>Note</b>: ${n.title}`);
+          }
+        });
+        resBox.innerHTML = out.length
+          ? out.map(line => `<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">${line}</div>`).join("")
+          : `<p class="text-slate-500">لا توجد نتائج مطابقة.</p>`;
+      });
+    }
+
     function renderLoginView(box) {
       if (state.currentUser.loggedIn) {
-        const curEmail = (state.currentUser.email || "").trim().toLowerCase();
         box.innerHTML = `
-          <div class="rafiq-panel p-6 max-w-lg mx-auto space-y-5">
+          <div class="rafiq-panel p-6 max-w-lg mx-auto space-y-4">
             <h2 class="text-xl font-extrabold">👤 الحساب النشط</h2>
             <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-1">
               <div class="text-sm font-extrabold">${state.currentUser.fullName}</div>
@@ -1537,44 +1583,11 @@
                 ${isOwnerUser() ? "👑 مالك التطبيق (قبول أو رفض الإضافات المقترحة)" : "👤 حساب طالب (يقترح الإضافات وتظهر بعد قبول المالك)"}
               </div>
             </div>
-
-            <form id="changePwForm" class="p-4 rounded-2xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 space-y-3">
-              <div class="text-xs sm:text-sm font-extrabold text-blue-950 dark:text-blue-200">
-                🔑 تغيير كلمة السر (مباشرة بدون الحاجة لكلمة السر القديمة)
-              </div>
-              <div>
-                <label class="block text-xs font-bold mb-1">كلمة السر الجديدة</label>
-                <input id="newPwInp" type="password" required minlength="1" placeholder="أدخل كلمة السر الجديدة..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-bold" />
-              </div>
-              <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">
-                حفظ كلمة السر الجديدة
-              </button>
-            </form>
-
             <button id="logoutBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold cursor-pointer">
               تسجيل الخروج
             </button>
           </div>
         `;
-
-        document.getElementById("changePwForm")?.addEventListener("submit", e => {
-          e.preventDefault();
-          const newPw = (document.getElementById("newPwInp")?.value || "").trim();
-          if (!newPw) return;
-          const targetUser = state.registeredUsers.find(u => u.email.toLowerCase() === curEmail);
-          if (targetUser) {
-            targetUser.password = newPw;
-          } else if (curEmail) {
-            state.registeredUsers.push({
-              fullName: state.currentUser.fullName || curEmail.split("@")[0],
-              email: curEmail,
-              password: newPw
-            });
-          }
-          showFeedback("تم تحديث كلمة السر بنجاح.");
-          renderActiveView();
-        });
-
         document.getElementById("logoutBtn")?.addEventListener("click", () => {
           state.currentUser = { loggedIn: false, fullName: "Visiteur S5", email: "" };
           showFeedback("تم تسجيل الخروج.", true);
@@ -1633,6 +1646,23 @@
         state.activeSection = btn.getAttribute("data-nav");
         renderActiveView();
       });
+    });
+
+    document.getElementById("demoOwnerBtn").addEventListener("click", () => {
+      state.currentUser = { loggedIn: true, fullName: "Hassan", email: OWNER_EMAIL };
+      showFeedback("تم التفعيل بحساب الملك.");
+      renderActiveView();
+    });
+
+    document.getElementById("demoFriendBtn").addEventListener("click", () => {
+      state.currentUser = { loggedIn: true, fullName: "Étudiant S5", email: "ami.s5@rafiq.edu" };
+      showFeedback("تم التفعيل كحساب الطالب.", true);
+      renderActiveView();
+    });
+
+    document.getElementById("simulateNextDayBtn").addEventListener("click", () => {
+      autoRecalculateForNewDay(true);
+      renderActiveView();
     });
 
     document.getElementById("themeToggleBtn").addEventListener("click", () => {
