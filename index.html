@@ -1637,6 +1637,11 @@
       });
     }
 
+    async function refreshSharedAndRender() {
+      await loadSharedState();
+      renderActiveView();
+    }
+
     document.querySelectorAll(".lang-switch-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         state.lang = btn.getAttribute("data-lang") === "ar" ? "ar" : "fr";
@@ -1646,18 +1651,26 @@
     });
 
     document.querySelectorAll(".sec-tab").forEach(tab => {
-      tab.addEventListener("click", () => {
+      tab.addEventListener("click", async () => {
         const sec = tab.getAttribute("data-sec");
         state.activeSection = state.activeSection === sec ? "none" : sec;
-        renderActiveView();
+        if (state.activeSection !== "none") {
+          await refreshSharedAndRender();
+        } else {
+          renderActiveView();
+        }
       });
     });
 
     document.querySelectorAll(".top-action-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         const nav = btn.getAttribute("data-nav");
         state.activeSection = state.activeSection === nav ? "none" : nav;
-        renderActiveView();
+        if (state.activeSection === "notifications" || state.activeSection === "search") {
+          await refreshSharedAndRender();
+        } else {
+          renderActiveView();
+        }
       });
     });
 
