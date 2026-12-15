@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rafiq · S5</title>
+  <title>Rafiq · S5 · Physique</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -61,7 +61,7 @@
       </div>
 
       <!-- صف الأدوات: Connexion في اليسار، مبدّل اللغة AR/FR في الوسط، وNotifications في اليمين -->
-      <div class="flex items-center justify-between gap-2 sm:gap-3 pt-1 border-t border-slate-100 dark:border-slate-800 flex-wrap">
+      <div class="flex items-center justify-between gap-2 sm:gap-3 pt-1 border-t border-slate-100 dark:border-slate-800 flex-wrap" dir="ltr">
         <button data-nav="login" type="button" class="top-action-btn px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
           <span>🔐</span>
           <span id="loginBtnLabel">Connexion</span>
@@ -79,37 +79,37 @@
 
         <button data-nav="notifications" type="button" class="top-action-btn relative px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
           <span>🔔</span>
-          <span>Notifications</span>
+          <span id="notifBtnLabel">Notifications</span>
           <span id="notifBadge" class="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">1</span>
         </button>
       </div>
     </header>
 
-    <!-- شريط الأقسام مع Réviser بين Résumés و Vidéos + زر البحث بالفرنسية بجانبه -->
-    <div class="flex items-center justify-center gap-2 flex-wrap">
+    <!-- شريط الأقسام دائماً من اليسار إلى اليمين: Planning -> Cours -> Résumés -> Réviser -> Vidéos -> Notes + البحث -->
+    <div class="flex items-center justify-center gap-2 flex-wrap" dir="ltr">
       <nav class="inline-flex items-center justify-center gap-1.5 flex-wrap p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-        <button data-sec="notes" type="button" class="sec-tab py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
-          📝 Notes
+        <button data-sec="planning" type="button" class="sec-tab py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
+          📅 <span id="tabPlanningLabel">Planning</span>
         </button>
-        <button data-sec="videos" type="button" class="sec-tab py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
-          🎬 Vidéos
+        <button data-sec="cours" type="button" class="sec-tab py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
+          📖 <span id="tabCoursLabel">Cours</span>
+        </button>
+        <button data-sec="resumes" type="button" class="sec-tab py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
+          📄 <span id="tabResumesLabel">Résumés</span>
         </button>
         <button data-nav="reviser" type="button" class="top-action-btn py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5">
           <span>🃏</span>
           <span id="reviseCountLabel">Réviser (3)</span>
         </button>
-        <button data-sec="resumes" type="button" class="sec-tab py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
-          📄 Résumés
+        <button data-sec="videos" type="button" class="sec-tab py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
+          🎬 <span id="tabVideosLabel">Vidéos</span>
         </button>
-        <button data-sec="cours" type="button" class="sec-tab py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
-          📖 Cours
-        </button>
-        <button data-sec="planning" type="button" class="sec-tab py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
-          📅 Planning
+        <button data-sec="notes" type="button" class="sec-tab py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
+          📝 <span id="tabNotesLabel">Notes</span>
         </button>
       </nav>
 
-      <!-- زر البحث بالفرنسية في مكان مناسب بجانب شريط الأقسام -->
+      <!-- زر البحث -->
       <button data-nav="search" type="button" class="top-action-btn py-2.5 px-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-400 text-xs sm:text-sm font-extrabold shadow-sm flex items-center gap-1.5 cursor-pointer">
         <span>🔍</span>
         <span id="searchBtnLabel">Rechercher</span>
@@ -123,7 +123,7 @@
   <script>
     // إعدادات Supabase المجانية (ضع رابط ومفتاح مشروعك هنا لتفعيل المزامنة السحابية)
     const SUPABASE_URL = "https://sqksganntiztyqddqdia.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_xn5YHGouhkt6xBWXSJk6Kw_kpu5h...";
+    const SUPABASE_ANON_KEY = "sb_publishable_xn5YHGouhkt6xBWXSJk6Kw_kpu5h1cO";
     const STORAGE_BUCKET = "rafiq-files";
 
     const OWNER_EMAIL = "hassanarhassanar4@gmail.com";
@@ -146,22 +146,76 @@
 
     // الاختيارات الأربعة للتكرار المتباعد
     const REVISE_CHOICES = [
-      { key: "forgot_never", label: "لم أتذكرها أبداً", days: 0, badge: "اليوم (0j)", btnClass: "bg-rose-600 hover:bg-rose-700 text-white" },
-      { key: "very_hard", label: "صعبة جداً", days: 1, badge: "بعد يوم واحد (1j)", btnClass: "bg-amber-600 hover:bg-amber-700 text-white" },
-      { key: "remembered_little", label: "تذكرتها قليلاً", days: 2, badge: "بعد يومين (2j)", btnClass: "bg-sky-600 hover:bg-sky-700 text-white" },
-      { key: "remembered_well", label: "تذكرتها جيداً", days: 4, badge: "بعد 4 أيام (4j)", btnClass: "bg-emerald-600 hover:bg-emerald-700 text-white" }
+      {
+        key: "forgot_never",
+        labelFr: "Jamais rappelé",
+        labelAr: "لم أتذكرها أبداً",
+        days: 0,
+        badgeFr: "Aujourd'hui (0j)",
+        badgeAr: "اليوم (0j)",
+        btnClass: "bg-rose-600 hover:bg-rose-700 text-white"
+      },
+      {
+        key: "very_hard",
+        labelFr: "Très difficile",
+        labelAr: "صعبة جداً",
+        days: 1,
+        badgeFr: "Dans 1 jour (1j)",
+        badgeAr: "بعد يوم واحد (1j)",
+        btnClass: "bg-amber-600 hover:bg-amber-700 text-white"
+      },
+      {
+        key: "remembered_little",
+        labelFr: "Rappelé un peu",
+        labelAr: "تذكرتها قليلاً",
+        days: 2,
+        badgeFr: "Dans 2 jours (2j)",
+        badgeAr: "بعد يومين (2j)",
+        btnClass: "bg-sky-600 hover:bg-sky-700 text-white"
+      },
+      {
+        key: "remembered_well",
+        labelFr: "Bien rappelé",
+        labelAr: "تذكرتها جيداً",
+        days: 4,
+        badgeFr: "Dans 4 jours (4j)",
+        badgeAr: "بعد 4 أيام (4j)",
+        btnClass: "bg-emerald-600 hover:bg-emerald-700 text-white"
+      }
     ];
 
-    // الموديلات السبعة المعتمدة فقط
+    // الموديلات السبعة المعتمدة فقط مع ترجمتها العربية
     const DEFAULT_MODULES = [
-      { code: "ELEC_ANA", name: "Électronique analogique", short: "Élec. Analog.", hours: 20, days: 22, rythme: 2.0, difficult: true },
-      { code: "EXCL_AV", name: "Excel avancé", short: "Excel avancé", hours: 10, days: 15, rythme: 1.0, difficult: false },
-      { code: "MECA_VIB", name: "Mécanique analytique et vibrations", short: "Méca. Analyt.", hours: 21, days: 23, rythme: 2.0, difficult: true },
-      { code: "PHYS_STAT", name: "Physique statistique", short: "Phys. Stat.", hours: 24, days: 25, rythme: 2.5, difficult: true },
-      { code: "PHYS_NUCL", name: "Physique nucléaire", short: "Phys. Nucléaire", hours: 17, days: 21, rythme: 1.5, difficult: true },
-      { code: "PHYS_MAT", name: "Physique des matériaux", short: "Phys. Matériaux", hours: 15, days: 18, rythme: 1.5, difficult: false },
-      { code: "ANG", name: "Anglais", short: "Anglais", hours: 12, days: 16, rythme: 1.0, difficult: false }
+      { code: "ELEC_ANA", name: "Électronique analogique", nameAr: "الإلكترونيك التناظرية", short: "Élec. Analog.", shortAr: "إلكترونيك تناظرية", hours: 20, days: 22, rythme: 2.0, difficult: true },
+      { code: "EXCL_AV", name: "Excel avancé", nameAr: "إكسل المتقدم", short: "Excel avancé", shortAr: "إكسل متقدم", hours: 10, days: 15, rythme: 1.0, difficult: false },
+      { code: "MECA_VIB", name: "Mécanique analytique et vibrations", nameAr: "الميكانيك التحليلية والاهتزازات", short: "Méca. Analyt.", shortAr: "ميكانيك تحليلية", hours: 21, days: 23, rythme: 2.0, difficult: true },
+      { code: "PHYS_STAT", name: "Physique statistique", nameAr: "الفيزياء الإحصائية", short: "Phys. Stat.", shortAr: "فيزياء إحصائية", hours: 24, days: 25, rythme: 2.5, difficult: true },
+      { code: "PHYS_NUCL", name: "Physique nucléaire", nameAr: "الفيزياء النووية", short: "Phys. Nucléaire", shortAr: "فيزياء نووية", hours: 17, days: 21, rythme: 1.5, difficult: true },
+      { code: "PHYS_MAT", name: "Physique des matériaux", nameAr: "فيزياء المواد", short: "Phys. Matériaux", shortAr: "فيزياء المواد", hours: 15, days: 18, rythme: 1.5, difficult: false },
+      { code: "ANG", name: "Anglais", nameAr: "اللغة الإنجليزية", short: "Anglais", shortAr: "الإنجليزية", hours: 12, days: 16, rythme: 1.0, difficult: false }
     ];
+
+    function displayModName(modOrName) {
+      const isAr = state.lang === "ar";
+      if (!modOrName) return "";
+      if (typeof modOrName === "object") {
+        return isAr ? (modOrName.nameAr || modOrName.name) : modOrName.name;
+      }
+      const found = DEFAULT_MODULES.find(m => m.name === modOrName || m.nameAr === modOrName);
+      if (found) return isAr ? found.nameAr : found.name;
+      return modOrName;
+    }
+
+    function displayModShort(modOrShort) {
+      const isAr = state.lang === "ar";
+      if (!modOrShort) return "";
+      if (typeof modOrShort === "object") {
+        return isAr ? (modOrShort.shortAr || modOrShort.short) : modOrShort.short;
+      }
+      const found = DEFAULT_MODULES.find(m => m.short === modOrShort || m.name === modOrShort);
+      if (found) return isAr ? found.shortAr : found.short;
+      return modOrShort;
+    }
 
     function getSavedLanguage() {
       try {
@@ -330,12 +384,23 @@
       document.documentElement.lang = isAr ? "ar" : "fr";
       document.documentElement.dir = isAr ? "rtl" : "ltr";
 
+      const tabPlanning = document.getElementById("tabPlanningLabel");
+      const tabCours = document.getElementById("tabCoursLabel");
+      const tabResumes = document.getElementById("tabResumesLabel");
+      const tabVideos = document.getElementById("tabVideosLabel");
+      const tabNotes = document.getElementById("tabNotesLabel");
+      const notifLabel = document.getElementById("notifBtnLabel");
       const searchLabel = document.getElementById("searchBtnLabel");
-      if (searchLabel) {
-        searchLabel.textContent = isAr ? "بحث" : "Rechercher";
-      }
-
       const loginLabel = document.getElementById("loginBtnLabel");
+
+      if (tabPlanning) tabPlanning.textContent = isAr ? "البلانينغ" : "Planning";
+      if (tabCours) tabCours.textContent = isAr ? "الكور" : "Cours";
+      if (tabResumes) tabResumes.textContent = isAr ? "الملخصات" : "Résumés";
+      if (tabVideos) tabVideos.textContent = isAr ? "الفيديوهات" : "Vidéos";
+      if (tabNotes) tabNotes.textContent = isAr ? "النوتس" : "Notes";
+      if (notifLabel) notifLabel.textContent = isAr ? "الإشعارات" : "Notifications";
+      if (searchLabel) searchLabel.textContent = isAr ? "بحث" : "Rechercher";
+
       if (loginLabel) {
         if (state.currentUser.loggedIn) {
           loginLabel.textContent = isAr ? "حسابي" : "Mon compte";
@@ -715,7 +780,9 @@
           items.push({
             code: m.code,
             name: m.name,
+            nameAr: m.nameAr,
             short: m.short,
+            shortAr: m.shortAr,
             hours: alloc,
             isRattrapage: d === 0 && rattSet.has(m.code)
           });
@@ -839,6 +906,7 @@
     }
 
     function renderPendingModerationBox(sectionKey, sectionLabel) {
+      const isAr = state.lang === "ar";
       const owner = isOwnerUser();
       const list = state.pendingSubmissions.filter(s => s.section === sectionKey);
 
@@ -846,21 +914,25 @@
         if (list.length === 0) {
           return `
             <div class="p-3 rounded-2xl border border-dashed border-amber-300 dark:border-amber-700/70 bg-amber-50/40 dark:bg-amber-950/15 text-xs text-amber-900 dark:text-amber-200 font-semibold">
-              ⏳ لا توجد إضافات مقترحة في انتظار موافقتك في قسم <b>${sectionLabel}</b> حالياً.
+              ${isAr
+                ? `⏳ لا توجد إضافات مقترحة في انتظار موافقتك في قسم <b>${sectionLabel}</b> حالياً.`
+                : `⏳ Aucune suggestion en attente dans <b>${sectionLabel}</b>.`}
             </div>
           `;
         }
         return `
           <div class="p-4 rounded-2xl border-2 border-amber-300 dark:border-amber-700 bg-amber-50/80 dark:bg-amber-950/30 space-y-3">
             <div class="text-xs sm:text-sm font-extrabold text-amber-950 dark:text-amber-200">
-              ⏳ إضافات بانتظار موافقتك في ${sectionLabel} (${list.length}) — لا تظهر للجميع حتى تقبلها
+              ${isAr
+                ? `⏳ إضافات بانتظار موافقتك في ${sectionLabel} (${list.length}) — لا تظهر للجميع حتى تقبلها`
+                : `⏳ Suggestions en attente dans ${sectionLabel} (${list.length})`}
             </div>
             <div class="space-y-2">
               ${list.map(item => `
                 <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 flex items-center justify-between gap-3 flex-wrap">
                   <div class="space-y-0.5 min-w-0">
                     <div class="text-[11px] font-bold text-amber-700 dark:text-amber-300">
-                      ${item.moduleName ? `${item.moduleName} · ` : ""}مقترح بواسطة ${item.submittedBy} (${item.createdAt})
+                      ${item.moduleName ? `${displayModName(item.moduleName)} · ` : ""}${isAr ? "مقترح بواسطة" : "Par"} ${item.submittedBy} (${item.createdAt})
                     </div>
                     <div class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate">
                       ${item.title || item.fileName}
@@ -869,10 +941,10 @@
                   </div>
                   <div class="flex items-center gap-2 shrink-0">
                     <button type="button" data-approve-sub="${item.id}" class="approve-sub-btn px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
-                      Accepter ✓
+                      ${isAr ? "قبول ✓" : "Accepter ✓"}
                     </button>
                     <button type="button" data-reject-sub="${item.id}" class="reject-sub-btn px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
-                      Refuser ✕
+                      ${isAr ? "رفض ✕" : "Refuser ✕"}
                     </button>
                   </div>
                 </div>
@@ -886,14 +958,16 @@
       return `
         <div class="p-3.5 rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50/60 dark:bg-amber-950/20 space-y-2">
           <div class="text-xs font-extrabold text-amber-900 dark:text-amber-200">
-            ⏳ إضافات قيد المراجعة لدى المسؤول (${list.length}) — ستظهر للجميع بعد قبولها
+            ${isAr
+              ? `⏳ إضافات قيد المراجعة لدى المسؤول (${list.length}) — ستظهر للجميع بعد قبولها`
+              : `⏳ Ajouts en attente de validation (${list.length})`}
           </div>
           <div class="space-y-1.5">
             ${list.map(item => `
               <div class="px-3 py-2 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-amber-100 dark:border-amber-900 flex items-center justify-between gap-2 text-xs">
                 <span class="font-bold truncate">${item.title || item.fileName}</span>
                 <span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 text-[10px] font-extrabold">
-                  En attente
+                  ${isAr ? "قيد المراجعة" : "En attente"}
                 </span>
               </div>
             `).join("")}
@@ -903,11 +977,12 @@
     }
 
     function bindPendingModerationEvents(box) {
+      const isAr = state.lang === "ar";
       box.querySelectorAll(".approve-sub-btn").forEach(btn => {
         btn.addEventListener("click", async () => {
           const id = Number(btn.getAttribute("data-approve-sub"));
           if (await approvePendingContribution(id)) {
-            showFeedback(state.lang === "ar" ? "تم قبول الإضافة ونشرها للجميع." : "Ajout accepté et publié.");
+            showFeedback(isAr ? "تم قبول الإضافة ونشرها للجميع." : "Ajout accepté et publié.");
             renderActiveView();
           }
         });
@@ -916,7 +991,7 @@
         btn.addEventListener("click", async () => {
           const id = Number(btn.getAttribute("data-reject-sub"));
           if (await rejectPendingContribution(id)) {
-            showFeedback(state.lang === "ar" ? "تم رفض الإضافة وحذفها." : "Ajout refusé.", true);
+            showFeedback(isAr ? "تم رفض الإضافة وحذفها." : "Ajout refusé.", true);
             renderActiveView();
           }
         });
@@ -937,7 +1012,8 @@
         ? state.personalRevise.cards
         : [];
       const dueCount = cards.filter(isCardDueToday).length;
-      document.getElementById("reviseCountLabel").textContent = `Réviser (${dueCount})`;
+      document.getElementById("reviseCountLabel").textContent =
+        state.lang === "ar" ? `الريفيزي (${dueCount})` : `Réviser (${dueCount})`;
 
       document.querySelectorAll(".sec-tab").forEach(tab => {
         const isAct = tab.getAttribute("data-sec") === state.activeSection;
@@ -969,48 +1045,51 @@
     }
 
     function renderPlanningView(box) {
+      const isAr = state.lang === "ar";
       const accKey = getAccountKey();
       const pace = computePaceMetrics();
       const mods = pace.mods;
       const schedule = buildFullSchedule();
       const today = schedule[0] || { items: [], totalH: 0 };
-      const accLabel = state.currentUser.loggedIn ? state.currentUser.email : "وضع الزائر (محلي — سجّل بحساب Gmail لحفظه سحابياً)";
+      const accLabel = state.currentUser.loggedIn
+        ? state.currentUser.email
+        : (isAr ? "وضع الزائر (محلي — سجّل بحساب Gmail لحفظه سحابياً)" : "Mode invité (local — connectez-vous avec Gmail pour synchroniser)");
 
       box.innerHTML = `
         <div class="space-y-5">
           <div class="rafiq-panel p-4 flex items-center justify-between gap-3 flex-wrap">
             <div class="text-xs sm:text-sm font-extrabold">
-              📅 بلانينغ خاص بك أنت فقط: <span class="text-blue-600 dark:text-blue-400">${accLabel}</span>
+              📅 ${isAr ? "بلانينغ خاص بك أنت فقط:" : "Planning personnel :"} <span class="text-blue-600 dark:text-blue-400">${accLabel}</span>
             </div>
             <button id="resetMyPlanBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 text-xs font-extrabold cursor-pointer">
-              إعادة ضبط خطتي الافتراضية
+              ${isAr ? "إعادة ضبط خطتي الافتراضية" : "Réinitialiser mon planning"}
             </button>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="rafiq-panel p-4">
-              <div class="text-xs font-bold text-slate-500">Somme des rythmes</div>
+              <div class="text-xs font-bold text-slate-500">${isAr ? "مجموع الإيقاع اليومي" : "Somme des rythmes"}</div>
               <div class="text-2xl font-extrabold mt-1">${fmtHours(pace.sumRythme)}</div>
             </div>
             <div class="rafiq-panel p-4">
-              <div class="text-xs font-bold text-slate-500">الحد الأدنى الضروري يومياً</div>
+              <div class="text-xs font-bold text-slate-500">${isAr ? "الحد الأدنى الضروري يومياً" : "Minimum quotidien requis"}</div>
               <div class="text-2xl font-extrabold text-blue-600 dark:text-blue-400 mt-1">${fmtHours(pace.minDaily)}</div>
             </div>
             <div class="rafiq-panel p-4">
-              <div class="text-xs font-bold text-slate-500">الحد الأقصى اليومي</div>
+              <div class="text-xs font-bold text-slate-500">${isAr ? "الحد الأقصى اليومي" : "Maximum quotidien"}</div>
               <div class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">${fmtHours(pace.maxDaily)}</div>
             </div>
           </div>
 
           <details open class="rafiq-panel p-5 sm:p-6">
-            <summary class="text-lg sm:text-xl font-extrabold cursor-pointer select-none flex items-center justify-between gap-2">
-              <span>✅ À faire aujourd'hui</span>
+            <summary class="text-lg sm:text-xl font-extrabold cursor-pointer select-none flex items-center justify-between gap-2 flex-wrap">
+              <span>✅ ${isAr ? "مهام اليوم" : "À faire aujourd'hui"}</span>
               <span class="px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-xs font-extrabold">
-                مجموع اليوم: ${fmtHours(today.totalH)} (حد أقصى 4 مواد)
+                ${isAr ? `مجموع اليوم: ${fmtHours(today.totalH)} (حد أقصى 4 مواد)` : `Total du jour : ${fmtHours(today.totalH)} (max 4 modules)`}
               </span>
             </summary>
             <div class="mt-4 space-y-2.5">
-              <p class="text-xs text-slate-500">إنجازك هنا خاص بحسابك فقط ولا يظهر لغيرك.</p>
+              <p class="text-xs text-slate-500">${isAr ? "إنجازك هنا خاص بحسابك فقط ولا يظهر لغيرك." : "Votre progression est privée et liée à votre compte."}</p>
               ${today.items.map(it => {
                 const done = Boolean((state.personalPlanning.completedToday || {})[it.code]);
                 return `
@@ -1021,8 +1100,8 @@
                   }">
                     <div class="flex items-center gap-3">
                       <input type="checkbox" data-todo-code="${it.code}" ${done ? "checked" : ""} class="todo-chk w-4 h-4 accent-blue-600 rounded" />
-                      <span class="text-sm font-extrabold">${it.name}</span>
-                      ${it.isRattrapage ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">⏰ rattrapage</span>` : ""}
+                      <span class="text-sm font-extrabold">${displayModName(it)}</span>
+                      ${it.isRattrapage ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">⏰ ${isAr ? "استدراك" : "rattrapage"}</span>` : ""}
                     </div>
                     <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
                       ${fmtHours(it.hours)}
@@ -1035,21 +1114,21 @@
 
           <details open class="rafiq-panel p-5 sm:p-6">
             <summary class="text-lg sm:text-xl font-extrabold cursor-pointer select-none">
-              🗓️ Les 7 prochains jours
+              🗓️ ${isAr ? "الأيام السبعة القادمة" : "Les 7 prochains jours"}
             </summary>
             <div class="mt-4 space-y-4">
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
                 ${schedule.slice(0, 7).map(d => `
                   <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
                     <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-1.5">
-                      <span class="text-xs font-extrabold">Jour ${d.dayNum}</span>
+                      <span class="text-xs font-extrabold">${isAr ? `اليوم ${d.dayNum}` : `Jour ${d.dayNum}`}</span>
                       <span class="text-[11px] font-bold text-blue-600 dark:text-blue-400">${fmtHours(d.totalH)}</span>
                     </div>
                     <div class="text-[11px] text-slate-400 font-semibold">${d.dateStr}</div>
                     <div class="space-y-1.5">
                       ${d.items.map(it => `
                         <div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-[11px]">
-                          <div class="font-bold truncate">${it.short}</div>
+                          <div class="font-bold truncate">${displayModShort(it)}</div>
                           <div class="text-slate-500 font-semibold">${fmtHours(it.hours)}</div>
                         </div>
                       `).join("")}
@@ -1062,16 +1141,16 @@
                 <table class="w-full text-xs border-collapse">
                   <thead>
                     <tr class="bg-slate-100 dark:bg-slate-800/80">
-                      <th class="p-2.5 text-right font-extrabold border-b border-slate-200 dark:border-slate-700">Module</th>
+                      <th class="p-2.5 ${isAr ? "text-right" : "text-left"} font-extrabold border-b border-slate-200 dark:border-slate-700">${isAr ? "المادة" : "Module"}</th>
                       ${schedule.slice(0, 7).map(d => `
-                        <th class="p-2.5 text-center font-extrabold border-b border-slate-200 dark:border-slate-700">J${d.dayNum}</th>
+                        <th class="p-2.5 text-center font-extrabold border-b border-slate-200 dark:border-slate-700">${isAr ? `ي${d.dayNum}` : `J${d.dayNum}`}</th>
                       `).join("")}
                     </tr>
                   </thead>
                   <tbody>
                     ${mods.map(m => `
                       <tr class="border-b border-slate-100 dark:border-slate-800/70">
-                        <td class="p-2.5 font-bold whitespace-nowrap">${m.name}</td>
+                        <td class="p-2.5 font-bold whitespace-nowrap">${displayModName(m)}</td>
                         ${schedule.slice(0, 7).map(d => {
                           const found = d.items.find(x => x.code === m.code);
                           return `<td class="p-2.5 text-center font-semibold ${found ? "text-blue-600 dark:text-blue-400 bg-blue-50/40 dark:bg-blue-950/20" : "text-slate-300 dark:text-slate-600"}">${found ? fmtHours(found.hours) : "—"}</td>`;
@@ -1082,21 +1161,21 @@
                 </table>
               </div>
 
-              <form id="personalPlanConfigForm" class="pt-2 space-y-3" dir="ltr">
+              <form id="personalPlanConfigForm" class="pt-2 space-y-3">
                 <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-2xl">
                   <table class="w-full text-xs sm:text-sm border-collapse">
                     <thead>
                       <tr class="bg-slate-100 dark:bg-slate-800/80">
-                        <th class="p-3 text-left font-extrabold">Module</th>
-                        <th class="p-3 text-center font-extrabold">Vos heures (h)</th>
-                        <th class="p-3 text-center font-extrabold">Vos jours (j)</th>
-                        <th class="p-3 text-center font-extrabold">Votre rythme (h/j)</th>
+                        <th class="p-3 ${isAr ? "text-right" : "text-left"} font-extrabold">${isAr ? "المادة" : "Module"}</th>
+                        <th class="p-3 text-center font-extrabold">${isAr ? "ساعاتك (h)" : "Vos heures (h)"}</th>
+                        <th class="p-3 text-center font-extrabold">${isAr ? "أيامك (j)" : "Vos jours (j)"}</th>
+                        <th class="p-3 text-center font-extrabold">${isAr ? "إيقاعك (h/j)" : "Votre rythme (h/j)"}</th>
                       </tr>
                     </thead>
                     <tbody>
                       ${mods.map(m => `
                         <tr class="border-t border-slate-100 dark:border-slate-800">
-                          <td class="p-3 font-bold text-left">${m.name}</td>
+                          <td class="p-3 font-bold ${isAr ? "text-right" : "text-left"}">${displayModName(m)}</td>
                           <td class="p-3 text-center">
                             <input type="number" step="0.5" min="0.5" data-cfg-code="${m.code}" data-cfg-field="hours" value="${m.hours}" class="plan-cfg-input w-20 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-center font-bold" />
                           </td>
@@ -1111,9 +1190,9 @@
                     </tbody>
                   </table>
                 </div>
-                <div class="flex justify-end" dir="rtl">
+                <div class="flex justify-end">
                   <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer">
-                    Enregistrer mon planning
+                    ${isAr ? "حفظ البلانينغ الخاص بي" : "Enregistrer mon planning"}
                   </button>
                 </div>
               </form>
@@ -1147,19 +1226,20 @@
           }
         });
         await persistPersonalData();
-        showFeedback("تم حفظ إعدادات البلانينغ الخاصة بك.");
+        showFeedback(isAr ? "تم حفظ إعدادات البلانينغ الخاصة بك." : "Planning enregistré.");
         renderActiveView();
       });
 
       box.querySelector("#resetMyPlanBtn")?.addEventListener("click", async () => {
         state.personalPlanning = createDefaultPlanningState(accKey);
         await persistPersonalData();
-        showFeedback("تمت إعادة ضبط خطتك الشخصية.");
+        showFeedback(isAr ? "تمت إعادة ضبط خطتك الشخصية." : "Planning réinitialisé.");
         renderActiveView();
       });
     }
 
     function renderCoursView(box) {
+      const isAr = state.lang === "ar";
       const mats = state.coursHub.materials;
       if (!mats.some(m => m.id === state.coursHub.selectedMaterialId)) {
         state.coursHub.selectedMaterialId = mats.length ? mats[0].id : "";
@@ -1173,27 +1253,29 @@
         <div class="rafiq-panel p-5 sm:p-6 space-y-5">
           <div class="flex items-center justify-between gap-3 flex-wrap border-b border-slate-100 dark:border-slate-800 pb-4">
             <div>
-              <h2 class="text-xl font-extrabold">📖 Cours, TDs & Examens</h2>
+              <h2 class="text-xl font-extrabold">📖 ${isAr ? "الكور والأعمال الموجهة والامتحانات" : "Cours, TDs & Examens"}</h2>
               <p class="text-xs text-slate-500 mt-0.5">
-                ${owner ? "أنت متصل بحساب المالك: يمكنك إضافة وحذف الملفات والمواد مباشرة." : "يمكنك اقتراح ملف جديد وسيظهر للجميع بعد موافقة المالك."}
+                ${owner
+                  ? (isAr ? "أنت متصل بحساب المالك: يمكنك إضافة وحذف الملفات والمواد مباشرة." : "Mode propriétaire : ajout et suppression directs.")
+                  : (isAr ? "يمكنك اقتراح ملف جديد وسيظهر للجميع بعد موافقة المالك." : "Vous pouvez proposer un fichier à valider par le propriétaire.")}
               </p>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
               ${owner && selectedMat && selectedMat.isCustom ? `
                 <button id="deleteSelectedMatBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
-                  🗑️ حذف المادة
+                  🗑️ ${isAr ? "حذف المادة" : "Supprimer le module"}
                 </button>
               ` : ""}
               <button id="toggleAddMatBtn" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">
-                + إضافة مادة جديدة
+                + ${isAr ? "إضافة مادة جديدة" : "Ajouter un module"}
               </button>
             </div>
           </div>
 
           ${state.coursHub.showAddMatForm ? `
             <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center gap-2.5 flex-wrap">
-              <input id="newMatNameInput" type="text" placeholder="اسم المادة الجديدة..." class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
-              <button id="saveNewMatBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">حفظ المادة</button>
+              <input id="newMatNameInput" type="text" placeholder="${isAr ? "اسم المادة الجديدة..." : "Nom du nouveau module..."}" class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
+              <button id="saveNewMatBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">${isAr ? "حفظ المادة" : "Enregistrer"}</button>
             </div>
           ` : ""}
 
@@ -1206,17 +1288,17 @@
                     ? "bg-blue-600 text-white shadow-sm"
                     : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200/70"
                 }">
-                  ${m.name}
+                  ${displayModName(m.name)}
                 </button>
               `;
             }).join("")}
           </div>
 
-          <div class="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div class="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3 flex-wrap">
             ${[
-              { id: "cours", label: "📘 Cours" },
-              { id: "tds", label: "📝 TDs" },
-              { id: "examens", label: "📄 Examens" }
+              { id: "cours", label: isAr ? "📘 الكور" : "📘 Cours" },
+              { id: "tds", label: isAr ? "📝 الأعمال الموجهة (TDs)" : "📝 TDs" },
+              { id: "examens", label: isAr ? "📄 الامتحانات" : "📄 Examens" }
             ].map(t => `
               <button type="button" data-cat-tab="${t.id}" class="cat-tab-btn px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
                 cat === t.id
@@ -1230,16 +1312,16 @@
 
           <form id="addCoursFileForm" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 flex items-center gap-3 flex-wrap">
             <input id="coursFileInput" type="file" class="text-xs font-semibold flex-1 min-w-[200px]" />
-            <input id="coursFileTitleInput" type="text" placeholder="أو اكتب اسم الملف..." class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold flex-1 min-w-[200px]" />
+            <input id="coursFileTitleInput" type="text" placeholder="${isAr ? "أو اكتب اسم الملف..." : "Ou saisissez le nom du fichier..."}" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold flex-1 min-w-[200px]" />
             <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">
-              ${owner ? "إضافة الملف" : "إرسال للمراجعة"}
+              ${owner ? (isAr ? "إضافة الملف" : "Ajouter") : (isAr ? "إرسال للمراجعة" : "Proposer")}
             </button>
           </form>
 
           <div class="space-y-2.5">
             ${files.length === 0 ? `
               <div class="p-6 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500 font-bold">
-                لا توجد ملفات في هذا التصنيف حالياً.
+                ${isAr ? "لا توجد ملفات في هذا التصنيف حالياً." : "Aucun fichier dans cette catégorie."}
               </div>
             ` : files.map(f => `
               <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
@@ -1255,7 +1337,7 @@
                   </span>
                   ${owner ? `
                     <button type="button" data-del-cours-file="${f.id}" class="del-cours-file-btn px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">
-                      حذف 🗑️
+                      ${isAr ? "حذف 🗑️" : "Supprimer 🗑️"}
                     </button>
                   ` : ""}
                 </div>
@@ -1263,7 +1345,7 @@
             `).join("")}
           </div>
 
-          ${renderPendingModerationBox("cours", "Cours")}
+          ${renderPendingModerationBox("cours", isAr ? "الكور" : "Cours")}
         </div>
       `;
 
@@ -1279,7 +1361,7 @@
         state.coursHub.materials = state.coursHub.materials.filter(m => m.id !== selectedMat.id);
         state.coursHub.selectedMaterialId = state.coursHub.materials[0]?.id || "";
         await persistSharedState();
-        showFeedback("تم حذف المادة.");
+        showFeedback(isAr ? "تم حذف المادة." : "Module supprimé.");
         renderActiveView();
       });
 
@@ -1291,7 +1373,7 @@
         state.coursHub.selectedMaterialId = newMat.id;
         state.coursHub.showAddMatForm = false;
         await persistSharedState();
-        showFeedback("تمت إضافة المادة الجديدة.");
+        showFeedback(isAr ? "تمت إضافة المادة الجديدة." : "Module ajouté.");
         renderActiveView();
       });
 
@@ -1315,7 +1397,7 @@
           const fileId = Number(btn.getAttribute("data-del-cours-file"));
           selectedMat.files[cat] = (selectedMat.files[cat] || []).filter(f => f.id !== fileId);
           await persistSharedState();
-          showFeedback("تم حذف الملف.");
+          showFeedback(isAr ? "تم حذف الملف." : "Fichier supprimé.");
           renderActiveView();
         });
       });
@@ -1325,7 +1407,7 @@
         const fileObj = box.querySelector("#coursFileInput")?.files?.[0];
         const customName = (box.querySelector("#coursFileTitleInput")?.value || "").trim();
         if ((!fileObj && !customName) || !selectedMat) {
-          showFeedback("يرجى اختيار ملف أو كتابة اسم له.", true);
+          showFeedback(isAr ? "يرجى اختيار ملف أو كتابة اسم له." : "Choisissez ou nommez un fichier.", true);
           return;
         }
         const uploaded = await uploadFileToCloudOrFallback(fileObj, customName);
@@ -1337,7 +1419,7 @@
             url: uploaded.fileUrl
           });
           await persistSharedState();
-          showFeedback("تمت إضافة الملف مباشرة.");
+          showFeedback(isAr ? "تمت إضافة الملف مباشرة." : "Fichier ajouté.");
         } else {
           await submitPendingContribution({
             section: "cours",
@@ -1348,13 +1430,14 @@
             fileKind: uploaded.fileKind,
             fileUrl: uploaded.fileUrl
           });
-          showFeedback("تم إرسال الملف للمالك للمراجعة؛ سيظهر للجميع بعد قبوله.");
+          showFeedback(isAr ? "تم إرسال الملف للمالك للمراجعة؛ سيظهر للجميع بعد قبوله." : "Fichier envoyé pour validation.");
         }
         renderActiveView();
       });
     }
 
     function renderResumesView(box) {
+      const isAr = state.lang === "ar";
       const mats = state.resumesHub.materials;
       if (!state.resumesHub.selectedMaterial && mats.length) {
         state.resumesHub.selectedMaterial = mats[0];
@@ -1367,11 +1450,11 @@
         <div class="rafiq-panel p-5 sm:p-6 space-y-5">
           <div class="flex items-center justify-between gap-3 flex-wrap border-b border-slate-100 dark:border-slate-800 pb-4">
             <div>
-              <h2 class="text-xl font-extrabold">📄 Résumés & Fiches de révision</h2>
-              <p class="text-xs text-slate-500 mt-0.5">ملخصات مركزة لكل مادة من مواد الفصل الخامس.</p>
+              <h2 class="text-xl font-extrabold">📄 ${isAr ? "الملخصات وأوراق المراجعة" : "Résumés & Fiches de révision"}</h2>
+              <p class="text-xs text-slate-500 mt-0.5">${isAr ? "ملخصات مركزة لكل مادة من مواد الفصل الخامس." : "Fiches résumées par module."}</p>
             </div>
             <button id="toggleFicheFormBtn" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">
-              + ${owner ? "إضافة ملخص" : "اقتراح ملخص"}
+              + ${owner ? (isAr ? "إضافة ملخص" : "Ajouter un résumé") : (isAr ? "اقتراح ملخص" : "Proposer un résumé")}
             </button>
           </div>
 
@@ -1382,18 +1465,18 @@
                   ? "bg-blue-600 text-white"
                   : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
               }">
-                ${m}
+                ${displayModName(m)}
               </button>
             `).join("")}
           </div>
 
           ${state.resumesHub.showAddFicheForm ? `
             <form id="addFicheForm" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
-              <input id="ficheTitleInput" type="text" placeholder="عنوان الملخص (مثال: Résumé Chapitre 1)" class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
+              <input id="ficheTitleInput" type="text" placeholder="${isAr ? "عنوان الملخص..." : "Titre du résumé..."}" class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
               <div class="flex items-center gap-3 flex-wrap">
                 <input id="ficheFileInput" type="file" class="text-xs font-semibold flex-1" />
                 <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">
-                  ${owner ? "نشر الملخص" : "إرسال للمراجعة"}
+                  ${owner ? (isAr ? "نشر الملخص" : "Publier") : (isAr ? "إرسال للمراجعة" : "Envoyer")}
                 </button>
               </div>
             </form>
@@ -1402,7 +1485,7 @@
           <div class="space-y-2.5">
             ${list.length === 0 ? `
               <div class="p-6 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500 font-bold">
-                لا توجد ملخصات منشورة لهذه المادة بعد.
+                ${isAr ? "لا توجد ملخصات منشورة لهذه المادة بعد." : "Aucun résumé disponible pour ce module."}
               </div>
             ` : list.map(item => `
               <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
@@ -1412,11 +1495,11 @@
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   <span class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">
-                    Fiche
+                    ${isAr ? "ملخص" : "Fiche"}
                   </span>
                   ${owner ? `
                     <button type="button" data-del-resume-id="${item.id}" class="del-resume-btn px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
-                      حذف 🗑️
+                      ${isAr ? "حذف 🗑️" : "Supprimer 🗑️"}
                     </button>
                   ` : ""}
                 </div>
@@ -1424,7 +1507,7 @@
             `).join("")}
           </div>
 
-          ${renderPendingModerationBox("resumes", "Résumés")}
+          ${renderPendingModerationBox("resumes", isAr ? "الملخصات" : "Résumés")}
         </div>
       `;
 
@@ -1448,7 +1531,7 @@
           const itemId = Number(btn.getAttribute("data-del-resume-id"));
           state.resumesHub.items[selMat] = (state.resumesHub.items[selMat] || []).filter(it => it.id !== itemId);
           await persistSharedState();
-          showFeedback("تم حذف الملخص.");
+          showFeedback(isAr ? "تم حذف الملخص." : "Résumé supprimé.");
           renderActiveView();
         });
       });
@@ -1458,7 +1541,7 @@
         const title = (box.querySelector("#ficheTitleInput")?.value || "").trim();
         const fileObj = box.querySelector("#ficheFileInput")?.files?.[0];
         if (!title && !fileObj) {
-          showFeedback("يرجى إدخال عنوان أو اختيار ملف.", true);
+          showFeedback(isAr ? "يرجى إدخال عنوان أو اختيار ملف." : "Entrez un titre ou un fichier.", true);
           return;
         }
         const uploaded = await uploadFileToCloudOrFallback(fileObj, `${title || "Resume"}.pdf`);
@@ -1474,7 +1557,7 @@
             url: uploaded.fileUrl
           });
           await persistSharedState();
-          showFeedback("تم نشر الملخص.");
+          showFeedback(isAr ? "تم نشر الملخص." : "Résumé publié.");
         } else {
           await submitPendingContribution({
             section: "resumes",
@@ -1484,7 +1567,7 @@
             fileKind: uploaded.fileKind,
             fileUrl: uploaded.fileUrl
           });
-          showFeedback("تم إرسال الملخص للمالك للمراجعة؛ سيظهر للجميع بعد قبوله.");
+          showFeedback(isAr ? "تم إرسال الملخص للمالك للمراجعة؛ سيظهر للجميع بعد قبوله." : "Résumé envoyé pour validation.");
         }
         state.resumesHub.showAddFicheForm = false;
         renderActiveView();
@@ -1492,6 +1575,7 @@
     }
 
     function renderVideosView(box) {
+      const isAr = state.lang === "ar";
       const mats = state.videosHub.materials;
       const selMat = state.videosHub.selectedMatName || mats[0];
       const list = state.videosHub.items.filter(v => v.moduleName === selMat);
@@ -1503,11 +1587,11 @@
         <div class="rafiq-panel p-5 sm:p-6 space-y-5">
           <div class="flex items-center justify-between gap-3 flex-wrap border-b border-slate-100 dark:border-slate-800 pb-4">
             <div>
-              <h2 class="text-xl font-extrabold">🎬 Vidéos explicatives</h2>
-              <p class="text-xs text-slate-500 mt-0.5">شروحات مرئية لكل مادة مع تتبع حالة المشاهدة.</p>
+              <h2 class="text-xl font-extrabold">🎬 ${isAr ? "الفيديوهات التعليمية" : "Vidéos explicatives"}</h2>
+              <p class="text-xs text-slate-500 mt-0.5">${isAr ? "شروحات مرئية لكل مادة مع تتبع حالة المشاهدة." : "Vidéos par module avec suivi de visionnage."}</p>
             </div>
             <button id="toggleVidFormBtn" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">
-              + ${owner ? "إضافة فيديو" : "اقتراح فيديو"}
+              + ${owner ? (isAr ? "إضافة فيديو" : "Ajouter une vidéo") : (isAr ? "اقتراح فيديو" : "Proposer une vidéo")}
             </button>
           </div>
 
@@ -1518,17 +1602,17 @@
                   ? "bg-blue-600 text-white"
                   : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
               }">
-                ${m}
+                ${displayModName(m)}
               </button>
             `).join("")}
           </div>
 
           ${state.videosHub.showAddForm ? `
             <form id="addVidForm" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <input id="vidTitleInput" type="text" placeholder="عنوان الفيديو..." class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold" />
-              <input id="vidUrlInput" type="url" placeholder="رابط YouTube..." class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold" />
+              <input id="vidTitleInput" type="text" placeholder="${isAr ? "عنوان الفيديو..." : "Titre de la vidéo..."}" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold" />
+              <input id="vidUrlInput" type="url" placeholder="${isAr ? "رابط YouTube..." : "Lien YouTube..."}" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold" />
               <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">
-                ${owner ? "نشر الفيديو" : "إرسال للمراجعة"}
+                ${owner ? (isAr ? "نشر الفيديو" : "Publier") : (isAr ? "إرسال للمراجعة" : "Envoyer")}
               </button>
             </form>
           ` : ""}
@@ -1536,7 +1620,7 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             ${list.length === 0 ? `
               <div class="col-span-full p-6 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500 font-bold">
-                لا توجد فيديوهات في هذه المادة حالياً.
+                ${isAr ? "لا توجد فيديوهات في هذه المادة حالياً." : "Aucune vidéo dans ce module."}
               </div>
             ` : list.map(v => {
               const isVu = Boolean(vuMap[v.id]);
@@ -1550,24 +1634,24 @@
                           ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
                           : "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
                       }">
-                        ${isVu ? "✓ Vu" : "Marquer vu"}
+                        ${isVu ? (isAr ? "✓ تمت المشاهدة" : "✓ Vu") : (isAr ? "تحديد كمشاهد" : "Marquer vu")}
                       </button>
                       ${owner ? `
                         <button type="button" data-del-vid-id="${v.id}" class="del-vid-btn px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">
-                          حذف 🗑️
+                          ${isAr ? "حذف 🗑️" : "Supprimer 🗑️"}
                         </button>
                       ` : ""}
                     </div>
                   </div>
                   <a href="${v.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-blue-600 dark:text-blue-400 hover:underline">
-                    <span>▶ فتح الفيديو</span>
+                    <span>▶ ${isAr ? "فتح الفيديو" : "Ouvrir la vidéo"}</span>
                   </a>
                 </div>
               `;
             }).join("")}
           </div>
 
-          ${renderPendingModerationBox("videos", "Vidéos")}
+          ${renderPendingModerationBox("videos", isAr ? "الفيديوهات" : "Vidéos")}
         </div>
       `;
 
@@ -1600,7 +1684,7 @@
           const vidId = Number(btn.getAttribute("data-del-vid-id"));
           state.videosHub.items = state.videosHub.items.filter(v => v.id !== vidId);
           await persistSharedState();
-          showFeedback("تم حذف الفيديو.");
+          showFeedback(isAr ? "تم حذف الفيديو." : "Vidéo supprimée.");
           renderActiveView();
         });
       });
@@ -1610,16 +1694,16 @@
         const title = (box.querySelector("#vidTitleInput")?.value || "").trim();
         const url = (box.querySelector("#vidUrlInput")?.value || "").trim();
         if (!title || !url) {
-          showFeedback("يرجى إدخال عنوان الفيديو ورابطه.", true);
+          showFeedback(isAr ? "يرجى إدخال عنوان الفيديو ورابطه." : "Entrez le titre et le lien.", true);
           return;
         }
         if (owner) {
           state.videosHub.items.unshift({ id: Date.now(), moduleName: selMat, title, url });
           await persistSharedState();
-          showFeedback("تمت إضافة الفيديو.");
+          showFeedback(isAr ? "تمت إضافة الفيديو." : "Vidéo ajoutée.");
         } else {
           await submitPendingContribution({ section: "videos", moduleName: selMat, title, url });
-          showFeedback("تم إرسال الفيديو للمالك للمراجعة؛ سيظهر للجميع بعد قبوله.");
+          showFeedback(isAr ? "تم إرسال الفيديو للمالك للمراجعة؛ سيظهر للجميع بعد قبوله." : "Vidéo envoyée pour validation.");
         }
         state.videosHub.showAddForm = false;
         renderActiveView();
@@ -1627,32 +1711,35 @@
     }
 
     function renderNotesView(box) {
+      const isAr = state.lang === "ar";
       const owner = isOwnerUser();
 
       box.innerHTML = `
         <div class="rafiq-panel p-5 sm:p-6 space-y-5">
           <div>
-            <h2 class="text-xl font-extrabold">📝 Notes & Annonces</h2>
+            <h2 class="text-xl font-extrabold">📝 ${isAr ? "النوتس والإعلانات" : "Notes & Annonces"}</h2>
             <p class="text-xs text-slate-500 mt-0.5">
-              ${owner ? "نشر وحذف الإعلانات والملاحظات يتم فوراً." : "يمكنك اقتراح إعلان أو ملاحظة ليراجعها المالك قبل نشرها للجميع."}
+              ${owner
+                ? (isAr ? "نشر وحذف الإعلانات والملاحظات يتم فوراً." : "Publication et suppression immédiates.")
+                : (isAr ? "يمكنك اقتراح إعلان أو ملاحظة ليراجعها المالك قبل نشرها للجميع." : "Proposez une note à valider par le propriétaire.")}
             </p>
           </div>
 
           <form id="addNoteForm" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input id="noteTitleInput" type="text" placeholder="عنوان الإعلان أو الملاحظة..." class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
+              <input id="noteTitleInput" type="text" placeholder="${isAr ? "عنوان الإعلان أو الملاحظة..." : "Titre de la note..."}" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
               <select id="noteCatInput" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-bold">
-                <option value="Annonce Université">Annonce Université</option>
-                <option value="Travaux Pratiques (TP)">Travaux Pratiques (TP)</option>
-                <option value="Examens & Contrôles">Examens & Contrôles</option>
-                <option value="Remarque Générale">Remarque Générale</option>
+                <option value="Annonce Université">${isAr ? "إعلان جامعي" : "Annonce Université"}</option>
+                <option value="Travaux Pratiques (TP)">${isAr ? "الأعمال التطبيقية (TP)" : "Travaux Pratiques (TP)"}</option>
+                <option value="Examens & Contrôles">${isAr ? "الامتحانات والمراقبات" : "Examens & Contrôles"}</option>
+                <option value="Remarque Générale">${isAr ? "ملاحظة عامة" : "Remarque Générale"}</option>
               </select>
             </div>
-            <textarea id="noteBodyInput" rows="3" placeholder="اكتب تفاصيل الإعلان أو الملاحظة هنا..." class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold"></textarea>
+            <textarea id="noteBodyInput" rows="3" placeholder="${isAr ? "اكتب تفاصيل الإعلان أو الملاحظة هنا..." : "Détails de la note..."}" class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold"></textarea>
             <div class="flex items-center justify-between gap-3 flex-wrap">
               <input id="noteFileInput" type="file" class="text-xs font-semibold" />
               <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">
-                ${owner ? "نشر الإعلان" : "إرسال للمراجعة"}
+                ${owner ? (isAr ? "نشر الإعلان" : "Publier") : (isAr ? "إرسال للمراجعة" : "Envoyer")}
               </button>
             </div>
           </form>
@@ -1669,18 +1756,18 @@
                   </div>
                   ${owner ? `
                     <button type="button" data-del-note-id="${n.id}" class="del-note-btn px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
-                      حذف 🗑️
+                      ${isAr ? "حذف 🗑️" : "Supprimer 🗑️"}
                     </button>
                   ` : ""}
                 </div>
                 <h3 class="text-sm sm:text-base font-extrabold">${n.title}</h3>
                 ${n.body ? `<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${n.body}</p>` : ""}
-                ${n.fileName ? `<div class="text-xs font-bold text-blue-600">📎 مرفق: ${n.fileName}</div>` : ""}
+                ${n.fileName ? `<div class="text-xs font-bold text-blue-600">📎 ${isAr ? "مرفق:" : "Pièce jointe :"} ${n.fileName}</div>` : ""}
               </article>
             `).join("")}
           </div>
 
-          ${renderPendingModerationBox("notes", "Notes")}
+          ${renderPendingModerationBox("notes", isAr ? "النوتس" : "Notes")}
         </div>
       `;
 
@@ -1693,7 +1780,7 @@
           state.notesList = state.notesList.filter(n => n.id !== noteId);
           state.notifications = state.notifications.filter(notif => notif.relatedNoteId !== noteId);
           await persistSharedState();
-          showFeedback("تم حذف الملاحظة/الإعلان.");
+          showFeedback(isAr ? "تم حذف الملاحظة/الإعلان." : "Note supprimée.");
           renderActiveView();
         });
       });
@@ -1706,10 +1793,10 @@
         const fileObj = box.querySelector("#noteFileInput")?.files?.[0];
 
         if (!title && !body && !fileObj) {
-          showFeedback("يرجى كتابة عنوان أو محتوى للإعلان.", true);
+          showFeedback(isAr ? "يرجى كتابة عنوان أو محتوى للإعلان." : "Saisissez un titre ou un contenu.", true);
           return;
         }
-        const finalTitle = title || "ملاحظة جديدة";
+        const finalTitle = title || (isAr ? "ملاحظة جديدة" : "Nouvelle note");
         const uploaded = fileObj ? await uploadFileToCloudOrFallback(fileObj, fileObj.name) : { fileName: "", fileKind: "", fileUrl: "#" };
 
         if (owner) {
@@ -1721,18 +1808,18 @@
             fileName: uploaded.fileName,
             fileKind: uploaded.fileKind,
             fileUrl: uploaded.fileUrl,
-            createdAt: "الآن"
+            createdAt: isAr ? "الآن" : "Maintenant"
           };
           state.notesList.unshift(newNote);
           state.notifications.unshift({
             id: Date.now() + 1,
-            title: `إعلان جديد (${category}): ${finalTitle}`,
-            body: body || (uploaded.fileName ? `ملف مرفق: ${uploaded.fileName}` : "إعلان منشور في Notes"),
-            time: "الآن",
+            title: isAr ? `إعلان جديد (${category}): ${finalTitle}` : `Nouvelle note (${category}) : ${finalTitle}`,
+            body: body || (uploaded.fileName ? `${isAr ? "ملف مرفق:" : "Fichier :"} ${uploaded.fileName}` : (isAr ? "إعلان منشور في النوتس" : "Note publiée")),
+            time: isAr ? "الآن" : "Maintenant",
             relatedNoteId: newNote.id
           });
           await persistSharedState();
-          showFeedback("تم نشر الإعلان وإرسال إشعار.");
+          showFeedback(isAr ? "تم نشر الإعلان وإرسال إشعار." : "Note publiée.");
         } else {
           await submitPendingContribution({
             section: "notes",
@@ -1743,13 +1830,14 @@
             fileKind: uploaded.fileKind,
             fileUrl: uploaded.fileUrl
           });
-          showFeedback("تم إرسال الإعلان للمالك للمراجعة؛ سيظهر للجميع بعد قبوله.");
+          showFeedback(isAr ? "تم إرسال الإعلان للمالك للمراجعة؛ سيظهر للجميع بعد قبوله." : "Note envoyée pour validation.");
         }
         renderActiveView();
       });
     }
 
     function renderNotificationsView(box) {
+      const isAr = state.lang === "ar";
       const acc = getAccountKey();
       if (!state.notifReadsByAccount[acc]) state.notifReadsByAccount[acc] = {};
       state.notifications.forEach(n => {
@@ -1760,8 +1848,8 @@
       box.innerHTML = `
         <div class="rafiq-panel p-5 sm:p-6 space-y-4">
           <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-            <h2 class="text-xl font-extrabold">🔔 Notifications</h2>
-            <span class="text-xs font-bold text-slate-500">${state.notifications.length} إشعار</span>
+            <h2 class="text-xl font-extrabold">🔔 ${isAr ? "الإشعارات" : "Notifications"}</h2>
+            <span class="text-xs font-bold text-slate-500">${state.notifications.length} ${isAr ? "إشعار" : "notification(s)"}</span>
           </div>
 
           <div class="space-y-2.5">
@@ -1780,6 +1868,7 @@
     }
 
     function renderReviserView(box) {
+      const isAr = state.lang === "ar";
       const accKey = getAccountKey();
       const owner = isOwnerUser();
       const rev = sanitizeReviseForAccount(state.personalRevise, accKey);
@@ -1801,8 +1890,12 @@
         <div class="rafiq-panel p-5 sm:p-6 space-y-5">
           <div class="flex items-center justify-between gap-3 flex-wrap border-b border-slate-100 dark:border-slate-800 pb-4">
             <div>
-              <h2 class="text-xl font-extrabold">🃏 Réviser — تكرار متباعد خاص بك</h2>
-              <p class="text-xs text-slate-500 mt-0.5">اختياراتك الأربعة تحدد متى تعود البطاقة لك أنت فقط (${allCards.filter(isCardDueToday).length} مستحقة اليوم من أصل ${allCards.length}).</p>
+              <h2 class="text-xl font-extrabold">🃏 ${isAr ? "الريفيزي — تكرار متباعد خاص بك" : "Réviser — Répétition espacée"}</h2>
+              <p class="text-xs text-slate-500 mt-0.5">
+                ${isAr
+                  ? `اختياراتك الأربعة تحدد متى تعود البطاقة لك أنت فقط (${allCards.filter(isCardDueToday).length} مستحقة اليوم من أصل ${allCards.length}).`
+                  : `Vos 4 choix planifient la prochaine révision (${allCards.filter(isCardDueToday).length} due(s) aujourd'hui sur ${allCards.length}).`}
+              </p>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
               <button id="toggleDueModeBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
@@ -1810,10 +1903,10 @@
                   ? "bg-blue-600 text-white"
                   : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
               }">
-                ${onlyDue ? "مستحقة اليوم فقط" : "عرض كل البطاقات"}
+                ${onlyDue ? (isAr ? "مستحقة اليوم فقط" : "Dues aujourd'hui") : (isAr ? "عرض كل البطاقات" : "Toutes les cartes")}
               </button>
               <select id="reviseModSelect" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-extrabold">
-                ${modulesList.map(m => `<option value="${m}" ${m === rev.reviseModule ? "selected" : ""}>${m || "Toutes les matières"}</option>`).join("")}
+                ${modulesList.map(m => `<option value="${m}" ${m === rev.reviseModule ? "selected" : ""}>${m ? displayModName(m) : (isAr ? "جميع المواد" : "Toutes les matières")}</option>`).join("")}
               </select>
             </div>
           </div>
@@ -1822,10 +1915,10 @@
             <div class="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-4 text-center">
               <div class="flex items-center justify-center gap-2 flex-wrap">
                 <span class="inline-block px-3 py-1 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200 text-xs font-extrabold">
-                  ${currentCard.module} · بطاقة ${rev.reviseIndex + 1} / ${filtered.length}
+                  ${displayModName(currentCard.module)} · ${isAr ? `بطاقة ${rev.reviseIndex + 1} / ${filtered.length}` : `Carte ${rev.reviseIndex + 1} / ${filtered.length}`}
                 </span>
                 <span class="inline-block px-3 py-1 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-extrabold">
-                  الموعد القادم: ${currentCard.nextReviewDate || getTodayDateKey()}
+                  ${isAr ? "الموعد القادم:" : "Prochaine date :"} ${currentCard.nextReviewDate || getTodayDateKey()}
                 </span>
               </div>
 
@@ -1838,13 +1931,13 @@
 
                 <div class="pt-2 space-y-2">
                   <div class="text-xs font-extrabold text-slate-600 dark:text-slate-300">
-                    اختر تقييمك لتحديد موعد إعادة البطاقة بالتكرار المتباعد:
+                    ${isAr ? "اختر تقييمك لتحديد موعد إعادة البطاقة بالتكرار المتباعد:" : "Choisissez votre rappel pour planifier la prochaine révision :"}
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                     ${REVISE_CHOICES.map(ch => `
                       <button type="button" data-sr-choice="${ch.key}" class="sr-choice-btn p-3 rounded-xl font-extrabold text-xs cursor-pointer transition flex flex-col items-center gap-1 ${ch.btnClass}">
-                        <span>${ch.label}</span>
-                        <span class="text-[10px] opacity-90">${ch.badge}</span>
+                        <span>${isAr ? ch.labelAr : ch.labelFr}</span>
+                        <span class="text-[10px] opacity-90">${isAr ? ch.badgeAr : ch.badgeFr}</span>
                       </button>
                     `).join("")}
                   </div>
@@ -1852,7 +1945,7 @@
               ` : `
                 <div class="pt-2">
                   <button id="toggleAnsBtn" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer">
-                    إظهار الجواب وتقييم التذكر
+                    ${isAr ? "إظهار الجواب وتقييم التذكر" : "Afficher la réponse"}
                   </button>
                 </div>
               `}
@@ -1860,44 +1953,44 @@
               <div class="flex items-center justify-center gap-2.5 flex-wrap pt-2 border-t border-slate-200 dark:border-slate-700">
                 ${rev.reviseShowAnswer ? `
                   <button id="hideAnsBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-extrabold cursor-pointer">
-                    إخفاء الجواب
+                    ${isAr ? "إخفاء الجواب" : "Masquer la réponse"}
                   </button>
                 ` : ""}
                 ${owner ? `
                   <button id="deleteCurrentCardBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
-                    حذف البطاقة 🗑️
+                    ${isAr ? "حذف البطاقة 🗑️" : "Supprimer 🗑️"}
                   </button>
                 ` : ""}
                 <button id="prevCardBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-extrabold cursor-pointer">
-                  السابقة
+                  ${isAr ? "السابقة" : "Précédente"}
                 </button>
                 <button id="nextCardBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-extrabold cursor-pointer">
-                  التالية
+                  ${isAr ? "التالية" : "Suivante"}
                 </button>
               </div>
             </div>
           ` : `
             <div class="p-6 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 space-y-3">
               <div class="text-sm font-extrabold text-emerald-700 dark:text-emerald-300">
-                🎉 لا توجد بطاقات مستحقة اليوم في هذا الفلتر!
+                ${isAr ? "🎉 لا توجد بطاقات مستحقة اليوم في هذا الفلتر!" : "🎉 Aucune carte due aujourd'hui dans ce filtre."}
               </div>
               <button id="showAllCardsNowBtn" type="button" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold cursor-pointer">
-                عرض كل البطاقات للمراجعة الحرة
+                ${isAr ? "عرض كل البطاقات للمراجعة الحرة" : "Afficher toutes les cartes"}
               </button>
             </div>
           `}
 
           <form id="addCardForm" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-3">
-            <div class="text-xs font-extrabold">إضافة بطاقة مراجعة خاصة بك</div>
+            <div class="text-xs font-extrabold">${isAr ? "إضافة بطاقة مراجعة خاصة بك" : "Ajouter une carte personnelle"}</div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <select id="newCardMod" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-bold">
-                ${DEFAULT_MODULES.map(m => `<option value="${m.name}">${m.name}</option>`).join("")}
+                ${DEFAULT_MODULES.map(m => `<option value="${m.name}">${displayModName(m)}</option>`).join("")}
               </select>
-              <input id="newCardQ" type="text" placeholder="السؤال..." class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold" />
-              <input id="newCardA" type="text" placeholder="الجواب..." class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold" />
+              <input id="newCardQ" type="text" placeholder="${isAr ? "السؤال..." : "Question..."}" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold" />
+              <input id="newCardA" type="text" placeholder="${isAr ? "الجواب..." : "Réponse..."}" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold" />
             </div>
             <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">
-              إضافة البطاقة
+              ${isAr ? "إضافة البطاقة" : "Ajouter la carte"}
             </button>
           </form>
         </div>
@@ -1972,7 +2065,12 @@
           }
 
           await persistPersonalData();
-          showFeedback(`تم تحديد "${choice.label}" — موعد المراجعة القادمة: ${nextDate}`);
+          const choiceText = isAr ? choice.labelAr : choice.labelFr;
+          showFeedback(
+            isAr
+              ? `تم تحديد "${choiceText}" — موعد المراجعة القادمة: ${nextDate}`
+              : `"${choiceText}" — Prochaine révision : ${nextDate}`
+          );
           renderActiveView();
         });
       });
@@ -1984,7 +2082,7 @@
         state.personalRevise.reviseIndex = 0;
         state.personalRevise.reviseShowAnswer = false;
         await persistPersonalData();
-        showFeedback("تم حذف البطاقة.");
+        showFeedback(isAr ? "تم حذف البطاقة." : "Carte supprimée.");
         renderActiveView();
       });
 
@@ -2012,7 +2110,7 @@
         const q = (box.querySelector("#newCardQ")?.value || "").trim();
         const a = (box.querySelector("#newCardA")?.value || "").trim();
         if (!q || !a) {
-          showFeedback("يرجى إدخال السؤال والجواب.", true);
+          showFeedback(isAr ? "يرجى إدخال السؤال والجواب." : "Saisissez la question et la réponse.", true);
           return;
         }
         const todayKey = getTodayDateKey();
@@ -2027,7 +2125,7 @@
           lastRatingKey: ""
         });
         await persistPersonalData();
-        showFeedback("تمت إضافة البطاقة إلى قائمة الريفيزي الخاصة بك.");
+        showFeedback(isAr ? "تمت إضافة البطاقة إلى قائمة الريفيزي الخاصة بك." : "Carte ajoutée.");
         renderActiveView();
       });
     }
@@ -2053,17 +2151,17 @@
           return;
         }
         const rows = [];
-        DEFAULT_MODULES.filter(m => m.name.toLowerCase().includes(q)).forEach(m => {
-          rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>${isAr ? "مادة:" : "Module :"}</b> ${m.name}</div>`);
+        DEFAULT_MODULES.filter(m => m.name.toLowerCase().includes(q) || m.nameAr.toLowerCase().includes(q)).forEach(m => {
+          rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>${isAr ? "مادة:" : "Module :"}</b> ${displayModName(m)}</div>`);
         });
-        state.videosHub.items.filter(v => v.title.toLowerCase().includes(q) || v.moduleName.toLowerCase().includes(q)).forEach(v => {
-          rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>${isAr ? "فيديو" : "Vidéo"} (${v.moduleName}):</b> ${v.title}</div>`);
+        state.videosHub.items.filter(v => v.title.toLowerCase().includes(q) || v.moduleName.toLowerCase().includes(q) || displayModName(v.moduleName).toLowerCase().includes(q)).forEach(v => {
+          rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>${isAr ? "فيديو" : "Vidéo"} (${displayModName(v.moduleName)}):</b> ${v.title}</div>`);
         });
         state.notesList.filter(n => n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q)).forEach(n => {
           rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>${isAr ? "إعلان:" : "Annonce :"}</b> ${n.title}</div>`);
         });
         myCards.filter(c => c.question.toLowerCase().includes(q) || c.answer.toLowerCase().includes(q)).forEach(c => {
-          rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>${isAr ? "بطاقتك" : "Carte"} (${c.module}):</b> ${c.question}</div>`);
+          rows.push(`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"><b>${isAr ? "بطاقتك" : "Carte"} (${displayModName(c.module)}):</b> ${c.question}</div>`);
         });
 
         out.innerHTML = rows.length
