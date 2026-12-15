@@ -128,7 +128,8 @@
       SUPABASE_URL.startsWith("https://") &&
       !SUPABASE_URL.includes("YOUR_SUPABASE_URL") &&
       SUPABASE_ANON_KEY.length > 20 &&
-      !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE_ANON_KEY");
+      !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE_ANON_KEY") &&
+      !SUPABASE_ANON_KEY.endsWith("...");
 
     const sbClient = hasSupabaseConfig
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
@@ -212,6 +213,7 @@
         materials: DEFAULT_MODULES.map((m, idx) => ({
           id: "mat_" + (idx + 1),
           name: m.name,
+          isCustom: false,
           files: {
             cours: [],
             tds: [],
@@ -1057,8 +1059,8 @@
 
     function renderCoursView(box) {
       const mats = state.coursHub.materials;
-      if (!state.coursHub.selectedMaterialId && mats.length) {
-        state.coursHub.selectedMaterialId = mats[0].id;
+      if (!mats.some(m => m.id === state.coursHub.selectedMaterialId)) {
+        state.coursHub.selectedMaterialId = mats.length ? mats[0].id : "";
       }
       const selectedMat = mats.find(m => m.id === state.coursHub.selectedMaterialId) || mats[0];
       const cat = state.coursHub.activeCategory || "cours";
@@ -1071,12 +1073,19 @@
             <div>
               <h2 class="text-xl font-extrabold">📖 Cours, TDs & Examens</h2>
               <p class="text-xs text-slate-500 mt-0.5">
-                ${owner ? "أنت متصل بحساب المالك: يمكنك إضافة الملفات والمواد مباشرة." : "يمكنك اقتراح ملف جديد وسيظهر للجميع بعد موافقة المالك."}
+                ${owner ? "أنت متصل بحساب المالك: يمكنك إضافة وحذف الملفات والمواد مباشرة." : "يمكنك اقتراح ملف جديد وسيظهر للجميع بعد موافقة المالك."}
               </p>
             </div>
-            <button id="toggleAddMatBtn" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">
-              + إضافة مادة جديدة
-            </button>
+            <div class="flex items-center gap-2 flex-wrap">
+              ${owner && selectedMat && selectedMat.isCustom ? `
+                <button id="deleteSelectedMatBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
+                  🗑️ حذف المادة
+                </button>
+              ` : ""}
+              <button id="toggleAddMatBtn" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">
+                + إضافة مادة جديدة
+              </button>
+            </div>
           </div>
 
           ${state.coursHub.showAddMatForm ? `
@@ -1138,9 +1147,16 @@
                     ? `<a href="${f.url}" target="_blank" rel="noopener noreferrer" class="text-xs sm:text-sm font-extrabold text-blue-600 dark:text-blue-400 hover:underline truncate">${f.name}</a>`
                     : `<span class="text-xs sm:text-sm font-extrabold truncate">${f.name}</span>`}
                 </div>
-                <span class="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-[11px] font-extrabold uppercase">
-                  ${f.kind || "FILE"}
-                </span>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-[11px] font-extrabold uppercase">
+                    ${f.kind || "FILE"}
+                  </span>
+                  ${owner ? `
+                    <button type="button" data-del-cours-file="${f.id}" class="del-cours-file-btn px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">
+                      حذف 🗑️
+                    </button>
+                  ` : ""}
+                </div>
               </div>
             `).join("")}
           </div>
@@ -1156,10 +1172,19 @@
         renderActiveView();
       });
 
+      box.querySelector("#deleteSelectedMatBtn")?.addEventListener("click", async () => {
+        if (!owner || !selectedMat || !selectedMat.isCustom) return;
+        state.coursHub.materials = state.coursHub.materials.filter(m => m.id !== selectedMat.id);
+        state.coursHub.selectedMaterialId = state.coursHub.materials[0]?.id || "";
+        await persistSharedState();
+        showFeedback("تم حذف المادة.");
+        renderActiveView();
+      });
+
       box.querySelector("#saveNewMatBtn")?.addEventListener("click", async () => {
         const val = (box.querySelector("#newMatNameInput")?.value || "").trim();
         if (!val) return;
-        const newMat = { id: "mat_" + Date.now(), name: val, files: { cours: [], tds: [], examens: [] } };
+        const newMat = { id: "mat_" + Date.now(), name: val, isCustom: true, files: { cours: [], tds: [], examens: [] } };
         state.coursHub.materials.push(newMat);
         state.coursHub.selectedMaterialId = newMat.id;
         state.coursHub.showAddMatForm = false;
@@ -1178,6 +1203,17 @@
       box.querySelectorAll(".cat-tab-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           state.coursHub.activeCategory = btn.getAttribute("data-cat-tab");
+          renderActiveView();
+        });
+      });
+
+      box.querySelectorAll(".del-cours-file-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (!owner || !selectedMat) return;
+          const fileId = Number(btn.getAttribute("data-del-cours-file"));
+          selectedMat.files[cat] = (selectedMat.files[cat] || []).filter(f => f.id !== fileId);
+          await persistSharedState();
+          showFeedback("تم حذف الملف.");
           renderActiveView();
         });
       });
@@ -1268,13 +1304,20 @@
               </div>
             ` : list.map(item => `
               <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
-                <div>
-                  <div class="text-sm font-extrabold">${item.title}</div>
-                  <div class="text-xs text-slate-500">${item.fileName}</div>
+                <div class="min-w-0">
+                  <div class="text-sm font-extrabold truncate">${item.title}</div>
+                  <div class="text-xs text-slate-500 truncate">${item.fileName}</div>
                 </div>
-                <span class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">
-                  Fiche
-                </span>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">
+                    Fiche
+                  </span>
+                  ${owner ? `
+                    <button type="button" data-del-resume-id="${item.id}" class="del-resume-btn px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
+                      حذف 🗑️
+                    </button>
+                  ` : ""}
+                </div>
               </div>
             `).join("")}
           </div>
@@ -1293,6 +1336,17 @@
       box.querySelectorAll(".res-mat-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           state.resumesHub.selectedMaterial = btn.getAttribute("data-res-mat");
+          renderActiveView();
+        });
+      });
+
+      box.querySelectorAll(".del-resume-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (!owner) return;
+          const itemId = Number(btn.getAttribute("data-del-resume-id"));
+          state.resumesHub.items[selMat] = (state.resumesHub.items[selMat] || []).filter(it => it.id !== itemId);
+          await persistSharedState();
+          showFeedback("تم حذف الملخص.");
           renderActiveView();
         });
       });
@@ -1388,13 +1442,20 @@
                 <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
                   <div class="flex items-start justify-between gap-2">
                     <div class="font-extrabold text-sm">${v.title}</div>
-                    <button type="button" data-vu-id="${v.id}" class="vu-toggle-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer ${
-                      isVu
-                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
-                        : "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
-                    }">
-                      ${isVu ? "✓ Vu" : "Marquer vu"}
-                    </button>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" data-vu-id="${v.id}" class="vu-toggle-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer ${
+                        isVu
+                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+                          : "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                      }">
+                        ${isVu ? "✓ Vu" : "Marquer vu"}
+                      </button>
+                      ${owner ? `
+                        <button type="button" data-del-vid-id="${v.id}" class="del-vid-btn px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">
+                          حذف 🗑️
+                        </button>
+                      ` : ""}
+                    </div>
                   </div>
                   <a href="${v.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-blue-600 dark:text-blue-400 hover:underline">
                     <span>▶ فتح الفيديو</span>
@@ -1431,6 +1492,17 @@
         });
       });
 
+      box.querySelectorAll(".del-vid-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (!owner) return;
+          const vidId = Number(btn.getAttribute("data-del-vid-id"));
+          state.videosHub.items = state.videosHub.items.filter(v => v.id !== vidId);
+          await persistSharedState();
+          showFeedback("تم حذف الفيديو.");
+          renderActiveView();
+        });
+      });
+
       box.querySelector("#addVidForm")?.addEventListener("submit", async e => {
         e.preventDefault();
         const title = (box.querySelector("#vidTitleInput")?.value || "").trim();
@@ -1460,7 +1532,7 @@
           <div>
             <h2 class="text-xl font-extrabold">📝 Notes & Annonces</h2>
             <p class="text-xs text-slate-500 mt-0.5">
-              ${owner ? "نشر الإعلانات والملاحظات يتم فوراً مع إرسال إشعار." : "يمكنك اقتراح إعلان أو ملاحظة ليراجعها المالك قبل نشرها للجميع."}
+              ${owner ? "نشر وحذف الإعلانات والملاحظات يتم فوراً." : "يمكنك اقتراح إعلان أو ملاحظة ليراجعها المالك قبل نشرها للجميع."}
             </p>
           </div>
 
@@ -1487,10 +1559,17 @@
             ${state.notesList.map(n => `
               <article class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-2">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
-                  <span class="px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200 text-[11px] font-extrabold">
-                    ${n.category}
-                  </span>
-                  <span class="text-[11px] text-slate-400 font-bold">${n.createdAt}</span>
+                  <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200 text-[11px] font-extrabold">
+                      ${n.category}
+                    </span>
+                    <span class="text-[11px] text-slate-400 font-bold">${n.createdAt}</span>
+                  </div>
+                  ${owner ? `
+                    <button type="button" data-del-note-id="${n.id}" class="del-note-btn px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
+                      حذف 🗑️
+                    </button>
+                  ` : ""}
                 </div>
                 <h3 class="text-sm sm:text-base font-extrabold">${n.title}</h3>
                 ${n.body ? `<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${n.body}</p>` : ""}
@@ -1504,6 +1583,18 @@
       `;
 
       bindPendingModerationEvents(box);
+
+      box.querySelectorAll(".del-note-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (!owner) return;
+          const noteId = Number(btn.getAttribute("data-del-note-id"));
+          state.notesList = state.notesList.filter(n => n.id !== noteId);
+          state.notifications = state.notifications.filter(notif => notif.relatedNoteId !== noteId);
+          await persistSharedState();
+          showFeedback("تم حذف الملاحظة/الإعلان.");
+          renderActiveView();
+        });
+      });
 
       box.querySelector("#addNoteForm")?.addEventListener("submit", async e => {
         e.preventDefault();
@@ -1588,6 +1679,7 @@
 
     function renderReviserView(box) {
       const accKey = getAccountKey();
+      const owner = isOwnerUser();
       const rev = sanitizeReviseForAccount(state.personalRevise, accKey);
       state.personalRevise = rev;
       const cards = Array.isArray(rev.cards) ? rev.cards : [];
@@ -1640,6 +1732,11 @@
                 <button id="toggleReadCardBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
                   ${isCurrentRead ? "إلغاء علامة المقروء" : "تحديد كمقروءة لي"}
                 </button>
+                ${owner ? `
+                  <button id="deleteCurrentCardBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
+                    حذف البطاقة 🗑️
+                  </button>
+                ` : ""}
                 <button id="prevCardBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-extrabold cursor-pointer">
                   السابقة
                 </button>
@@ -1694,6 +1791,18 @@
         if (!state.personalRevise.readCardIds) state.personalRevise.readCardIds = {};
         state.personalRevise.readCardIds[currentCard.id] = !state.personalRevise.readCardIds[currentCard.id];
         await persistPersonalData();
+        renderActiveView();
+      });
+
+      box.querySelector("#deleteCurrentCardBtn")?.addEventListener("click", async () => {
+        if (!owner || !currentCard) return;
+        state.personalRevise.ownerAccountKey = accKey;
+        state.personalRevise.cards = state.personalRevise.cards.filter(c => c.id !== currentCard.id);
+        if (state.personalRevise.readCardIds) delete state.personalRevise.readCardIds[currentCard.id];
+        state.personalRevise.reviseIndex = 0;
+        state.personalRevise.reviseShowAnswer = false;
+        await persistPersonalData();
+        showFeedback("تم حذف البطاقة.");
         renderActiveView();
       });
 
