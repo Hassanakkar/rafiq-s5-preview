@@ -1039,7 +1039,7 @@
           </div>
 
           <form id="addCoursFileForm" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 flex items-center gap-3 flex-wrap">
-            <input id="coursFileInput" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg" class="text-xs font-semibold flex-1 min-w-[200px]" />
+            <input id="coursFileInput" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg" class="text-xs font-semibold flex-1 min-w-[200px]" />
             <input id="coursFileTitleInput" type="text" placeholder="${isAr ? "أو اكتب اسم الملف..." : "Ou saisissez le nom du fichier..."}" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold flex-1 min-w-[200px]" />
             <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">${owner ? (isAr ? "إضافة الملف" : "Ajouter") : (isAr ? "إرسال للمراجعة" : "Proposer")}</button>
           </form>
@@ -1092,23 +1092,48 @@
           renderActiveView();
         });
       });
-      box.querySelector("#addCoursFileForm")?.addEventListener("submit", async e => {
+     box.querySelector("#addCoursFileForm")?.addEventListener("submit", async e => {
         e.preventDefault();
-        const fileObj = box.querySelector("#coursFileInput")?.files?.[0];
+        const fileList = Array.from(box.querySelector("#coursFileInput")?.files || []);
         const customName = (box.querySelector("#coursFileTitleInput")?.value || "").trim();
-        if ((!fileObj && !customName) || !selectedMat) {
-          showFeedback(isAr ? "يرجى اختيار ملف PDF أو كتابة اسم له." : "Choisissez un fichier ou un nom.", true);
+
+        if ((!fileList.length && !customName) || !selectedMat) {
+          showFeedback(isAr ? "يرجى اختيار ملف واحد أو أكثر أو كتابة اسم للملف." : "Choisissez un ou plusieurs fichiers ou un nom.", true);
           return;
         }
-        const uploaded = await uploadFileToCloudOrFallback(fileObj, customName);
-        if (owner) {
-          selectedMat.files[cat].unshift({ id: Date.now(), name: uploaded.fileName, kind: uploaded.fileKind, url: uploaded.fileUrl });
-          await persistSharedState();
-          showFeedback(isAr ? "تمت إضافة الملف مباشرة." : "Fichier ajouté.");
-        } else {
-          await submitPendingContribution({ section: "cours", moduleName: selectedMat.name, category: cat, title: uploaded.fileName, fileName: uploaded.fileName, fileKind: uploaded.fileKind, fileUrl: uploaded.fileUrl });
-          showFeedback(isAr ? "تم إرسال الملف للمراجعة؛ سيظهر للمالك عند تحديث الصفحة في حسابه." : "Envoyé pour validation.");
+
+        const itemsToProcess = fileList.length > 0
+          ? fileList.map(fileObj => ({ fileObj, fallbackName: fileObj.name }))
+          : [{ fileObj: null, fallbackName: customName }];
+
+        for (const entry of itemsToProcess) {
+          const uploaded = await uploadFileToCloudOrFallback(entry.fileObj, entry.fallbackName);
+          if (owner) {
+            selectedMat.files[cat].unshift({
+              id: Date.now() + Math.floor(Math.random() * 10000),
+              name: uploaded.fileName,
+              kind: uploaded.fileKind,
+              url: uploaded.fileUrl
+            });
+          } else {
+            await submitPendingContribution({
+              section: "cours",
+              moduleName: selectedMat.name,
+              category: cat,
+              title: uploaded.fileName,
+              fileName: uploaded.fileName,
+              fileKind: uploaded.fileKind,
+              fileUrl: uploaded.fileUrl
+            });
+          }
         }
+
+        await persistSharedState();
+        showFeedback(
+          owner
+            ? (isAr ? `تمت إضافة ${itemsToProcess.length} ملف بنجاح.` : `${itemsToProcess.length} fichier(s) ajouté(s).`)
+            : (isAr ? `تم إرسال ${itemsToProcess.length} ملف للمراجعة.` : `${itemsToProcess.length} fichier(s) envoyé(s) pour validation.`)
+        );
         renderActiveView();
       });
     }
