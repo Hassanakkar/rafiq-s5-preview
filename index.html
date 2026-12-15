@@ -535,19 +535,58 @@
       return { fileName: fileObj.name, fileKind: ext, fileUrl: "#" };
     }
 
+    function getModuleDifficulty(mod) {
+      const d = Number(mod && mod.difficulty);
+      if (!Number.isFinite(d)) return mod && mod.difficult ? 4 : 2;
+      return Math.min(5, Math.max(1, Math.round(d)));
+    }
+
     function getUserModulesList() {
       const accKey = getAccountKey();
       const plan = sanitizePlanningForAccount(state.personalPlanning, accKey);
-      return DEFAULT_MODULES.map(m => {
+      const customMods = Array.isArray(plan.customModules) ? plan.customModules : [];
+
+      const baseList = DEFAULT_MODULES.map(m => {
         const custom = (plan.modules && plan.modules[m.code]) || {};
+        const difficulty = getModuleDifficulty({
+          difficulty: custom.difficulty,
+          difficult: m.difficult
+        });
         return {
           ...m,
           hours: Math.max(0.5, roundHalf(Number(custom.hours ?? m.hours))),
           days: Math.max(1, Math.round(Number(custom.days ?? m.days))),
           rythme: Math.max(0.5, roundHalf(Number(custom.rythme ?? m.rythme))),
-          carriedHours: roundHalf(Number(custom.carriedHours ?? 0))
+          carriedHours: roundHalf(Number(custom.carriedHours ?? 0)),
+          difficulty,
+          difficult: difficulty >= 4,
+          isCustom: false
         };
       });
+
+      const extraList = customMods.map(cm => {
+        const custom = (plan.modules && plan.modules[cm.code]) || {};
+        const difficulty = getModuleDifficulty({
+          difficulty: custom.difficulty ?? cm.difficulty,
+          difficult: (custom.difficulty ?? cm.difficulty) >= 4
+        });
+        return {
+          code: cm.code,
+          name: cm.name,
+          nameAr: cm.nameAr || cm.name,
+          short: cm.short || cm.name,
+          shortAr: cm.shortAr || cm.nameAr || cm.name,
+          hours: Math.max(0.5, roundHalf(Number(custom.hours ?? cm.hours ?? 10))),
+          days: Math.max(1, Math.round(Number(custom.days ?? cm.days ?? 15))),
+          rythme: Math.max(0.5, roundHalf(Number(custom.rythme ?? cm.rythme ?? 1.5))),
+          carriedHours: roundHalf(Number(custom.carriedHours ?? 0)),
+          difficulty,
+          difficult: difficulty >= 4,
+          isCustom: true
+        };
+      });
+
+      return [...baseList, ...extraList];
     }
 
     function computePaceMetrics() {
@@ -570,6 +609,11 @@
       const lastDay = {};
       const rattSet = new Set(state.personalPlanning.rattrapageCodes || []);
 
+      const dailyRules = state.personalPlanning.dailyMix || { hardCount: 2, easyCount: 2, maxModules: 4 };
+      const targetHard = Math.max(0, Math.min(4, Math.round(Number(dailyRules.hardCount ?? 2))));
+      const targetEasy = Math.max(0, Math.min(4, Math.round(Number(dailyRules.easyCount ?? 2))));
+      const maxDailyMods = Math.max(1, Math.min(6, Math.round(Number(dailyRules.maxModules ?? (targetHard + targetEasy || 4)))));
+
       mods.forEach(m => {
         rem[m.code] = roundHalf(m.hours + m.carriedHours);
         streak[m.code] = 0;
@@ -584,6 +628,7 @@
         const dt = new Date(baseDate);
         dt.setDate(baseDate.getDate() + d);
         const dateStr = dt.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+
         const candidates = [];
         mods.forEach(m => {
           const r = rem[m.code];
@@ -592,44 +637,82 @@
           const urgency = r / daysLeft;
           const isRatt = d === 0 && rattSet.has(m.code) ? 1 : 0;
           const restBonus = d - lastDay[m.code] >= 2 ? 1.5 : 0;
-          const fatigue = m.difficult && streak[m.code] >= 3 ? -3.0 : 0;
-          candidates.push({ score: isRatt * 10 + urgency * 4 + restBonus + fatigue, urgency, m });
+          const fatigue = m.difficulty >= 4 && streak[m.code] >= 3 ? -3.0 : 0;
+          candidates.push({
+            score: isRatt * 10 + urgency * 4 + restBonus + fatigue,
+            urgency,
+            m
+          });
         });
+
         candidates.sort((a, b) => b.score - a.score || b.urgency - a.urgency);
-        const chosen = candidates.slice(0, 4).map(c => c.m);
+
+        const chosen = [];
+        const chosenCodes = new Set();
+
+        const pickFromPool = (predicate, limit) => {
+          let picked = 0;
+          for (const c of candidates) {
+            if (chosen.length >= maxDailyMods || picked >= limit) break;
+            if (chosenCodes.has(c.m.code)) continue;
+            if (!predicate(c.m)) continue;
+            chosen.push(c.m);
+            chosenCodes.add(c.m.code);
+            picked++;
+          }
+        };
+
+        pickFromPool(m => m.difficulty >= 4, targetHard);
+        pickFromPool(m => m.difficulty <= 2, targetEasy);
+        pickFromPool(() => true, maxDailyMods);
+
         if (chosen.length === 0) {
           daysList.push({ dayNum: d + 1, dateStr, items: [], totalH: 0 });
           continue;
         }
+
         const weights = chosen.map(m => {
           const daysLeft = Math.max(1, m.days - d);
           let w = Math.max(m.rythme, rem[m.code] / daysLeft);
-          if (m.difficult && streak[m.code] >= 3) w = Math.min(w, 1.0);
+          if (m.difficulty >= 4 && streak[m.code] >= 3) w = Math.min(w, 1.0);
           return w;
         });
+
         const wSum = weights.reduce((a, b) => a + b, 0) || 1;
         const items = [];
         let totalH = 0;
+
         chosen.forEach((m, i) => {
           let alloc = Math.max(0.5, roundHalf((weights[i] / wSum) * budget));
-          if (m.difficult && streak[m.code] >= 3) alloc = Math.min(alloc, 1.0);
+          if (m.difficulty >= 4 && streak[m.code] >= 3) alloc = Math.min(alloc, 1.0);
           alloc = roundHalf(Math.min(alloc, rem[m.code]));
           if (alloc <= 0) return;
           rem[m.code] = roundHalf(rem[m.code] - alloc);
           totalH = roundHalf(totalH + alloc);
           streak[m.code] = lastDay[m.code] === d - 1 ? streak[m.code] + 1 : 1;
           lastDay[m.code] = d;
-          items.push({ code: m.code, name: m.name, nameAr: m.nameAr, short: m.short, shortAr: m.shortAr, hours: alloc, isRattrapage: d === 0 && rattSet.has(m.code) });
+          items.push({
+            code: m.code,
+            name: m.name,
+            nameAr: m.nameAr,
+            short: m.short,
+            shortAr: m.shortAr,
+            difficulty: m.difficulty,
+            hours: alloc,
+            isRattrapage: d === 0 && rattSet.has(m.code)
+          });
         });
+
         const chosenSet = new Set(items.map(it => it.code));
         mods.forEach(m => {
           if (!chosenSet.has(m.code)) streak[m.code] = 0;
         });
+
         daysList.push({ dayNum: d + 1, dateStr, items, totalH });
       }
+
       return daysList;
     }
-
     async function autoRecalculateForNewDay(forceAdvance = false) {
       const realToday = getTodayDateKey();
       if (!forceAdvance && state.personalPlanning.lastPlanDateKey === realToday) return;
@@ -799,13 +882,26 @@
     function renderPlanningView(box) {
       const isAr = state.lang === "ar";
       const accKey = getAccountKey();
+      const plan = sanitizePlanningForAccount(state.personalPlanning, accKey);
+      state.personalPlanning = plan;
+
       const pace = computePaceMetrics();
       const mods = pace.mods;
       const schedule = buildFullSchedule();
       const today = schedule[0] || { items: [], totalH: 0 };
+      const dailyMix = plan.dailyMix || { hardCount: 2, easyCount: 2, maxModules: 4 };
+
       const accLabel = state.currentUser.loggedIn
         ? state.currentUser.email
         : (isAr ? "وضع الزائر (محلي — سجّل بحساب Gmail لحفظه سحابياً)" : "Mode invité (local — connectez-vous avec Gmail pour synchroniser)");
+
+      const diffLabels = {
+        5: isAr ? "5 · صعب جداً" : "5 · Très difficile",
+        4: isAr ? "4 · صعب" : "4 · Difficile",
+        3: isAr ? "3 · متوسط" : "3 · Moyen",
+        2: isAr ? "2 · سهل" : "2 · Facile",
+        1: isAr ? "1 · سهل جداً" : "1 · Très facile"
+      };
 
       box.innerHTML = `
         <div class="space-y-5">
@@ -837,21 +933,22 @@
             <summary class="text-lg sm:text-xl font-extrabold cursor-pointer select-none flex items-center justify-between gap-2 flex-wrap">
               <span>✅ ${isAr ? "مهام اليوم" : "À faire aujourd'hui"}</span>
               <span class="px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-xs font-extrabold">
-                ${isAr ? `مجموع اليوم: ${fmtHours(today.totalH)} (حد أقصى 4 مواد)` : `Total du jour : ${fmtHours(today.totalH)} (max 4 modules)`}
+                ${isAr ? `مجموع اليوم: ${fmtHours(today.totalH)}` : `Total du jour : ${fmtHours(today.totalH)}`}
               </span>
             </summary>
             <div class="mt-4 space-y-2.5">
               ${today.items.map(it => {
-                const done = Boolean((state.personalPlanning.completedToday || {})[it.code]);
+                const done = Boolean((plan.completedToday || {})[it.code]);
                 return `
                   <label class="flex items-center justify-between p-3.5 rounded-2xl border transition cursor-pointer ${
                     done
                       ? "bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800 line-through opacity-75"
                       : "bg-slate-50/80 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 hover:border-blue-400"
                   }">
-                    <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-2.5 flex-wrap">
                       <input type="checkbox" data-todo-code="${it.code}" ${done ? "checked" : ""} class="todo-chk w-4 h-4 accent-blue-600 rounded" />
                       <span class="text-sm font-extrabold">${displayModName(it)}</span>
+                      <span class="px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-700 text-[10px] font-extrabold">${isAr ? `صعوبة ${it.difficulty}/5` : `Diff. ${it.difficulty}/5`}</span>
                       ${it.isRattrapage ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">⏰ ${isAr ? "استدراك" : "rattrapage"}</span>` : ""}
                     </div>
                     <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
@@ -865,9 +962,9 @@
 
           <details open class="rafiq-panel p-5 sm:p-6">
             <summary class="text-lg sm:text-xl font-extrabold cursor-pointer select-none">
-              🗓️ ${isAr ? "الأيام السبعة القادمة" : "Les 7 prochains jours"}
+              🗓️ ${isAr ? "الأيام السبعة القادمة وإدارة المواد والصعوبة" : "Les 7 prochains jours & gestion des modules"}
             </summary>
-            <div class="mt-4 space-y-4">
+            <div class="mt-4 space-y-5">
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
                 ${schedule.slice(0, 7).map(d => `
                   <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
@@ -880,7 +977,7 @@
                       ${d.items.map(it => `
                         <div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-[11px]">
                           <div class="font-bold truncate">${displayModShort(it)}</div>
-                          <div class="text-slate-500 font-semibold">${fmtHours(it.hours)}</div>
+                          <div class="text-slate-500 font-semibold">${fmtHours(it.hours)} · ${isAr ? `ص${it.difficulty}` : `D${it.difficulty}`}</div>
                         </div>
                       `).join("")}
                     </div>
@@ -888,45 +985,47 @@
                 `).join("")}
               </div>
 
-              <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-2xl">
-                <table class="w-full text-xs border-collapse">
-                  <thead>
-                    <tr class="bg-slate-100 dark:bg-slate-800/80">
-                      <th class="p-2.5 ${isAr ? "text-right" : "text-left"} font-extrabold border-b border-slate-200 dark:border-slate-700">${isAr ? "المادة" : "Module"}</th>
-                      ${schedule.slice(0, 7).map(d => `
-                        <th class="p-2.5 text-center font-extrabold border-b border-slate-200 dark:border-slate-700">${isAr ? `ي${d.dayNum}` : `J${d.dayNum}`}</th>
-                      `).join("")}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${mods.map(m => `
-                      <tr class="border-b border-slate-100 dark:border-slate-800/70">
-                        <td class="p-2.5 font-bold whitespace-nowrap">${displayModName(m)}</td>
-                        ${schedule.slice(0, 7).map(d => {
-                          const found = d.items.find(x => x.code === m.code);
-                          return `<td class="p-2.5 text-center font-semibold ${found ? "text-blue-600 dark:text-blue-400 bg-blue-50/40 dark:bg-blue-950/20" : "text-slate-300 dark:text-slate-600"}">${found ? fmtHours(found.hours) : "—"}</td>`;
-                        }).join("")}
-                      </tr>
-                    `).join("")}
-                  </tbody>
-                </table>
-              </div>
+              <form id="addPlanModuleForm" class="p-4 rounded-2xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/70 space-y-3">
+                <div class="text-xs sm:text-sm font-extrabold text-blue-950 dark:text-blue-200">
+                  ➕ ${isAr ? "إضافة موديل جديد وتحديد صعوبته (من 1 إلى 5)" : "Ajouter un nouveau module et sa difficulté (1 à 5)"}
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                  <input id="newPlanModName" type="text" required placeholder="${isAr ? "اسم الموديل..." : "Nom du module..."}" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold" />
+                  <input id="newPlanModHours" type="number" step="0.5" min="0.5" value="12" placeholder="${isAr ? "الساعات" : "Heures"}" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-bold" />
+                  <input id="newPlanModDays" type="number" step="1" min="1" value="15" placeholder="${isAr ? "الأيام" : "Jours"}" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-bold" />
+                  <input id="newPlanModRythme" type="number" step="0.5" min="0.5" value="1.5" placeholder="${isAr ? "الإيقاع (h/j)" : "Rythme (h/j)"}" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-bold" />
+                  <select id="newPlanModDiff" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-extrabold">
+                    ${[5, 4, 3, 2, 1].map(lv => `<option value="${lv}" ${lv === 3 ? "selected" : ""}>${diffLabels[lv]}</option>`).join("")}
+                  </select>
+                </div>
+                <div class="flex justify-end">
+                  <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">
+                    ${isAr ? "إضافة الموديل للخطة" : "Ajouter le module"}
+                  </button>
+                </div>
+              </form>
 
-              <form id="personalPlanConfigForm" class="pt-2 space-y-3">
+              <form id="personalPlanConfigForm" class="space-y-4">
                 <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-2xl">
                   <table class="w-full text-xs sm:text-sm border-collapse">
                     <thead>
                       <tr class="bg-slate-100 dark:bg-slate-800/80">
-                        <th class="p-3 ${isAr ? "text-right" : "text-left"} font-extrabold">${isAr ? "المادة" : "Module"}</th>
-                        <th class="p-3 text-center font-extrabold">${isAr ? "ساعاتك (h)" : "Vos heures (h)"}</th>
-                        <th class="p-3 text-center font-extrabold">${isAr ? "أيامك (j)" : "Vos jours (j)"}</th>
-                        <th class="p-3 text-center font-extrabold">${isAr ? "إيقاعك (h/j)" : "Votre rythme (h/j)"}</th>
+                        <th class="p-3 ${isAr ? "text-right" : "text-left"} font-extrabold">${isAr ? "الموديل" : "Module"}</th>
+                        <th class="p-3 text-center font-extrabold">${isAr ? "الصعوبة (1-5)" : "Difficulté (1-5)"}</th>
+                        <th class="p-3 text-center font-extrabold">${isAr ? "الساعات (h)" : "Heures (h)"}</th>
+                        <th class="p-3 text-center font-extrabold">${isAr ? "الأيام (j)" : "Jours (j)"}</th>
+                        <th class="p-3 text-center font-extrabold">${isAr ? "الإيقاع (h/j)" : "Rythme (h/j)"}</th>
                       </tr>
                     </thead>
                     <tbody>
                       ${mods.map(m => `
                         <tr class="border-t border-slate-100 dark:border-slate-800">
                           <td class="p-3 font-bold ${isAr ? "text-right" : "text-left"}">${displayModName(m)}</td>
+                          <td class="p-3 text-center">
+                            <select data-cfg-code="${m.code}" data-cfg-field="difficulty" class="plan-cfg-input px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-extrabold">
+                              ${[5, 4, 3, 2, 1].map(lv => `<option value="${lv}" ${m.difficulty === lv ? "selected" : ""}>${diffLabels[lv]}</option>`).join("")}
+                            </select>
+                          </td>
                           <td class="p-3 text-center">
                             <input type="number" step="0.5" min="0.5" data-cfg-code="${m.code}" data-cfg-field="hours" value="${m.hours}" class="plan-cfg-input w-20 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-center font-bold" />
                           </td>
@@ -941,9 +1040,30 @@
                     </tbody>
                   </table>
                 </div>
+
+                <div id="dailyMixBottomBox" class="p-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/70 space-y-3">
+                  <div class="text-xs sm:text-sm font-extrabold text-emerald-950 dark:text-emerald-200">
+                    🎯 ${isAr ? "إعداد توزيع المواد اليومي (في أقصى الأسفل): كم موديل صعب وسهل تريد قراءته في اليوم؟" : "Répartition quotidienne (en bas) : combien de modules difficiles et faciles par jour ?"}
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label class="block text-[11px] font-bold mb-1">${isAr ? "عدد الموديلات الصعبة يومياً (صعوبة 4-5)" : "Modules difficiles / jour (diff. 4-5)"}</label>
+                      <input id="dailyHardCountInput" type="number" min="0" max="4" step="1" value="${dailyMix.hardCount ?? 2}" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-extrabold" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold mb-1">${isAr ? "عدد الموديلات السهلة يومياً (صعوبة 1-2)" : "Modules faciles / jour (diff. 1-2)"}</label>
+                      <input id="dailyEasyCountInput" type="number" min="0" max="4" step="1" value="${dailyMix.easyCount ?? 2}" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-extrabold" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold mb-1">${isAr ? "الحد الأقصى للمواد في اليوم الواحد" : "Maximum de modules / jour"}</label>
+                      <input id="dailyMaxModulesInput" type="number" min="1" max="6" step="1" value="${dailyMix.maxModules ?? 4}" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-extrabold" />
+                    </div>
+                  </div>
+                </div>
+
                 <div class="flex justify-end">
-                  <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer">
-                    ${isAr ? "حفظ البلانينغ الخاص بي" : "Enregistrer mon planning"}
+                  <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer">
+                    ${isAr ? "حفظ وبناء البرنامج تلقائياً" : "Enregistrer et générer le planning"}
                   </button>
                 </div>
               </form>
@@ -963,21 +1083,79 @@
         });
       });
 
+      box.querySelector("#addPlanModuleForm")?.addEventListener("submit", async e => {
+        e.preventDefault();
+        const nameVal = (box.querySelector("#newPlanModName")?.value || "").trim();
+        if (!nameVal) return;
+
+        const hoursVal = Math.max(0.5, roundHalf(Number(box.querySelector("#newPlanModHours")?.value || 12)));
+        const daysVal = Math.max(1, Math.round(Number(box.querySelector("#newPlanModDays")?.value || 15)));
+        const rythmeVal = Math.max(0.5, roundHalf(Number(box.querySelector("#newPlanModRythme")?.value || 1.5)));
+        const diffVal = getModuleDifficulty({ difficulty: box.querySelector("#newPlanModDiff")?.value || 3 });
+
+        const code = "CUSTOM_" + Date.now();
+        state.personalPlanning.ownerAccountKey = accKey;
+        if (!Array.isArray(state.personalPlanning.customModules)) state.personalPlanning.customModules = [];
+        if (!state.personalPlanning.modules) state.personalPlanning.modules = {};
+
+        state.personalPlanning.customModules.push({
+          code,
+          name: nameVal,
+          nameAr: nameVal,
+          short: nameVal,
+          shortAr: nameVal,
+          hours: hoursVal,
+          days: daysVal,
+          rythme: rythmeVal,
+          difficulty: diffVal
+        });
+
+        state.personalPlanning.modules[code] = {
+          hours: hoursVal,
+          days: daysVal,
+          rythme: rythmeVal,
+          difficulty: diffVal,
+          carriedHours: 0
+        };
+
+        await persistPersonalData();
+        showFeedback(isAr ? `تمت إضافة الموديل "${nameVal}" وإعادة بناء البرنامج.` : `Module "${nameVal}" ajouté.`);
+        renderActiveView();
+      });
+
       box.querySelector("#personalPlanConfigForm")?.addEventListener("submit", async e => {
         e.preventDefault();
         state.personalPlanning.ownerAccountKey = accKey;
         if (!state.personalPlanning.modules) state.personalPlanning.modules = {};
+
         box.querySelectorAll(".plan-cfg-input").forEach(inp => {
           const code = inp.getAttribute("data-cfg-code");
           const field = inp.getAttribute("data-cfg-field");
-          const numVal = Number(inp.value);
           if (!state.personalPlanning.modules[code]) state.personalPlanning.modules[code] = {};
+
+          if (field === "difficulty") {
+            state.personalPlanning.modules[code].difficulty = getModuleDifficulty({ difficulty: inp.value });
+            return;
+          }
+
+          const numVal = Number(inp.value);
           if (!Number.isNaN(numVal) && numVal > 0) {
             state.personalPlanning.modules[code][field] = field === "days" ? Math.round(numVal) : roundHalf(numVal);
           }
         });
+
+        const hardCount = Math.max(0, Math.min(4, Math.round(Number(box.querySelector("#dailyHardCountInput")?.value ?? 2))));
+        const easyCount = Math.max(0, Math.min(4, Math.round(Number(box.querySelector("#dailyEasyCountInput")?.value ?? 2))));
+        const maxModules = Math.max(1, Math.min(6, Math.round(Number(box.querySelector("#dailyMaxModulesInput")?.value ?? 4))));
+
+        state.personalPlanning.dailyMix = {
+          hardCount,
+          easyCount,
+          maxModules: Math.max(maxModules, Math.min(6, hardCount + easyCount || 1))
+        };
+
         await persistPersonalData();
-        showFeedback(isAr ? "تم حفظ إعدادات البلانينغ الخاصة بك." : "Planning enregistré.");
+        showFeedback(isAr ? "تم حفظ الصعوبة وتوزيع المواد اليومي وتحديث الجدول." : "Paramètres enregistrés et planning mis à jour.");
         renderActiveView();
       });
 
@@ -988,7 +1166,6 @@
         renderActiveView();
       });
     }
-
     function renderCoursView(box) {
       const isAr = state.lang === "ar";
       const mats = state.coursHub.materials;
