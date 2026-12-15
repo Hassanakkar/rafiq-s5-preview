@@ -114,14 +114,14 @@
 
   <script>
     // إعدادات Supabase المجانية (ضع رابط ومفتاح مشروعك هنا لتفعيل المزامنة السحابية)
-   const SUPABASE_URL = "https://sqksganntiztyqddqdia.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_xn5YHGouhkt6xBWXSJk6Kw_kpu5h...";
+    const SUPABASE_URL = "YOUR_SUPABASE_URL";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
     const STORAGE_BUCKET = "rafiq-files";
 
     const OWNER_EMAIL = "hassanarhassanar4@gmail.com";
     const AUTH_STORAGE_KEY = "rafiq_s5_gmail_credentials_v1";
     const SHARED_CACHE_KEY = "rafiq_s5_shared_cache_v1";
-    const PERSONAL_CACHE_PREFIX = "rafiq_s5_personal_v1_";
+    const PERSONAL_CACHE_PREFIX = "rafiq_s5_personal_v2_";
 
     const hasSupabaseConfig =
       typeof window.supabase !== "undefined" &&
@@ -145,7 +145,7 @@
       { code: "ANG", name: "Anglais", short: "Anglais", hours: 12, days: 16, rythme: 1.0, difficult: false }
     ];
 
-    function createDefaultPlanningState() {
+    function createDefaultPlanningState(ownerKey = "guest") {
       const modules = {};
       DEFAULT_MODULES.forEach(m => {
         modules[m.code] = {
@@ -156,6 +156,7 @@
         };
       });
       return {
+        ownerAccountKey: ownerKey,
         dayOffset: 0,
         lastPlanDateKey: new Date().toISOString().slice(0, 10),
         rattrapageCodes: [],
@@ -164,8 +165,9 @@
       };
     }
 
-    function createDefaultReviseState() {
+    function createDefaultReviseState(ownerKey = "guest") {
       return {
+        ownerAccountKey: ownerKey,
         cards: [
           {
             id: 701,
@@ -200,8 +202,8 @@
         fullName: "Visiteur S5",
         email: ""
       },
-      personalPlanning: createDefaultPlanningState(),
-      personalRevise: createDefaultReviseState(),
+      personalPlanning: createDefaultPlanningState("guest"),
+      personalRevise: createDefaultReviseState("guest"),
       pendingSubmissions: [],
       coursHub: {
         selectedMaterialId: "",
@@ -404,18 +406,42 @@
       } catch (_) {}
     }
 
+    function sanitizePlanningForAccount(rawPlan, accKey) {
+      const defPlan = createDefaultPlanningState(accKey);
+      if (!rawPlan || typeof rawPlan !== "object") return defPlan;
+      if (rawPlan.ownerAccountKey && rawPlan.ownerAccountKey !== accKey) return defPlan;
+      return {
+        ...defPlan,
+        ...rawPlan,
+        ownerAccountKey: accKey,
+        modules: { ...defPlan.modules, ...(rawPlan.modules || {}) },
+        completedToday: { ...(rawPlan.completedToday || {}) },
+        rattrapageCodes: Array.isArray(rawPlan.rattrapageCodes) ? [...rawPlan.rattrapageCodes] : []
+      };
+    }
+
+    function sanitizeReviseForAccount(rawRev, accKey) {
+      const defRev = createDefaultReviseState(accKey);
+      if (!rawRev || typeof rawRev !== "object") return defRev;
+      if (rawRev.ownerAccountKey && rawRev.ownerAccountKey !== accKey) return defRev;
+      return {
+        ...defRev,
+        ...rawRev,
+        ownerAccountKey: accKey,
+        cards: Array.isArray(rawRev.cards) ? [...rawRev.cards] : [...defRev.cards],
+        readCardIds: { ...(rawRev.readCardIds || {}) }
+      };
+    }
+
     async function loadPersonalDataForCurrentUser() {
       const accKey = getAccountKey();
-      const defPlan = createDefaultPlanningState();
-      const defRev = createDefaultReviseState();
-
-      let loadedPlan = defPlan;
-      let loadedRev = defRev;
+      let loadedPlan = createDefaultPlanningState(accKey);
+      let loadedRev = createDefaultReviseState(accKey);
 
       const localData = loadPersonalLocal(accKey);
       if (localData) {
-        if (localData.planning) loadedPlan = { ...defPlan, ...localData.planning, modules: { ...defPlan.modules, ...(localData.planning.modules || {}) } };
-        if (localData.revise) loadedRev = { ...defRev, ...localData.revise };
+        loadedPlan = sanitizePlanningForAccount(localData.planning, accKey);
+        loadedRev = sanitizeReviseForAccount(localData.revise, accKey);
       }
 
       if (sbClient && state.currentUser.loggedIn) {
@@ -427,14 +453,10 @@
             .maybeSingle();
           if (data) {
             if (data.planning_data) {
-              loadedPlan = {
-                ...defPlan,
-                ...data.planning_data,
-                modules: { ...defPlan.modules, ...(data.planning_data.modules || {}) }
-              };
+              loadedPlan = sanitizePlanningForAccount(data.planning_data, accKey);
             }
             if (data.revise_data) {
-              loadedRev = { ...defRev, ...data.revise_data };
+              loadedRev = sanitizeReviseForAccount(data.revise_data, accKey);
             }
           }
         } catch (_) {}
@@ -446,9 +468,14 @@
 
     async function persistPersonalData() {
       const accKey = getAccountKey();
+      const planToSave = sanitizePlanningForAccount(state.personalPlanning, accKey);
+      const revToSave = sanitizeReviseForAccount(state.personalRevise, accKey);
+      state.personalPlanning = planToSave;
+      state.personalRevise = revToSave;
+
       const packet = {
-        planning: state.personalPlanning,
-        revise: state.personalRevise
+        planning: planToSave,
+        revise: revToSave
       };
       savePersonalLocal(accKey, packet);
 
@@ -457,8 +484,8 @@
         await sbClient.from("user_personal_data").upsert({
           user_key: accKey,
           user_email: state.currentUser.email,
-          planning_data: state.personalPlanning,
-          revise_data: state.personalRevise,
+          planning_data: planToSave,
+          revise_data: revToSave,
           updated_at: new Date().toISOString()
         });
       } catch (_) {}
@@ -496,8 +523,10 @@
     }
 
     function getUserModulesList() {
+      const accKey = getAccountKey();
+      const plan = sanitizePlanningForAccount(state.personalPlanning, accKey);
       return DEFAULT_MODULES.map(m => {
-        const custom = (state.personalPlanning.modules && state.personalPlanning.modules[m.code]) || {};
+        const custom = (plan.modules && plan.modules[m.code]) || {};
         return {
           ...m,
           hours: Math.max(0.5, roundHalf(Number(custom.hours ?? m.hours))),
@@ -836,11 +865,12 @@
     }
 
     function renderPlanningView(box) {
+      const accKey = getAccountKey();
       const pace = computePaceMetrics();
       const mods = pace.mods;
       const schedule = buildFullSchedule();
       const today = schedule[0] || { items: [], totalH: 0 };
-      const accLabel = state.currentUser.loggedIn ? state.currentUser.email : "وضع الزائر (محلي — يُنصح بتسجيل الدخول لحفظه سحابياً)";
+      const accLabel = state.currentUser.loggedIn ? state.currentUser.email : "وضع الزائر (محلي — سجّل بحساب Gmail لحفظه سحابياً)";
 
       box.innerHTML = `
         <div class="space-y-5">
@@ -899,7 +929,7 @@
             </div>
           </details>
 
-          <details class="rafiq-panel p-5 sm:p-6">
+          <details open class="rafiq-panel p-5 sm:p-6">
             <summary class="text-lg sm:text-xl font-extrabold cursor-pointer select-none">
               🗓️ Les 7 prochains jours
             </summary>
@@ -947,47 +977,43 @@
                   </tbody>
                 </table>
               </div>
-            </div>
-          </details>
 
-          <details open class="rafiq-panel p-5 sm:p-6">
-            <summary class="text-lg sm:text-xl font-extrabold cursor-pointer select-none">
-              ⚙️ تخصيص موادي في البلانينغ (الساعات والأيام والوتيرة الخاصة بك)
-            </summary>
-            <form id="personalPlanConfigForm" class="mt-4 space-y-4">
-              <p class="text-xs text-slate-500">عدّل الساعات المتبقية أو الأيام المتبقية أو وتيرة كل مادة لتتوافق مع وضعك الدراسي أنت فقط.</p>
-              <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-2xl">
-                <table class="w-full text-xs sm:text-sm border-collapse">
-                  <thead>
-                    <tr class="bg-slate-100 dark:bg-slate-800/80">
-                      <th class="p-3 text-right font-extrabold">المادة</th>
-                      <th class="p-3 text-center font-extrabold">ساعاتك (h)</th>
-                      <th class="p-3 text-center font-extrabold">أيامك (j)</th>
-                      <th class="p-3 text-center font-extrabold">وتيرتك (h/j)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${mods.map(m => `
-                      <tr class="border-t border-slate-100 dark:border-slate-800">
-                        <td class="p-3 font-bold">${m.name}</td>
-                        <td class="p-3 text-center">
-                          <input type="number" step="0.5" min="0.5" data-cfg-code="${m.code}" data-cfg-field="hours" value="${m.hours}" class="plan-cfg-input w-20 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-center font-bold" />
-                        </td>
-                        <td class="p-3 text-center">
-                          <input type="number" step="1" min="1" data-cfg-code="${m.code}" data-cfg-field="days" value="${m.days}" class="plan-cfg-input w-20 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-center font-bold" />
-                        </td>
-                        <td class="p-3 text-center">
-                          <input type="number" step="0.5" min="0.5" data-cfg-code="${m.code}" data-cfg-field="rythme" value="${m.rythme}" class="plan-cfg-input w-20 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-center font-bold" />
-                        </td>
+              <form id="personalPlanConfigForm" class="pt-2 space-y-3" dir="ltr">
+                <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-2xl">
+                  <table class="w-full text-xs sm:text-sm border-collapse">
+                    <thead>
+                      <tr class="bg-slate-100 dark:bg-slate-800/80">
+                        <th class="p-3 text-left font-extrabold">Module</th>
+                        <th class="p-3 text-center font-extrabold">Vos heures (h)</th>
+                        <th class="p-3 text-center font-extrabold">Vos jours (j)</th>
+                        <th class="p-3 text-center font-extrabold">Votre rythme (h/j)</th>
                       </tr>
-                    `).join("")}
-                  </tbody>
-                </table>
-              </div>
-              <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer">
-                حفظ تعديلات البلانينغ الخاصة بي
-              </button>
-            </form>
+                    </thead>
+                    <tbody>
+                      ${mods.map(m => `
+                        <tr class="border-t border-slate-100 dark:border-slate-800">
+                          <td class="p-3 font-bold text-left">${m.name}</td>
+                          <td class="p-3 text-center">
+                            <input type="number" step="0.5" min="0.5" data-cfg-code="${m.code}" data-cfg-field="hours" value="${m.hours}" class="plan-cfg-input w-20 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-center font-bold" />
+                          </td>
+                          <td class="p-3 text-center">
+                            <input type="number" step="1" min="1" data-cfg-code="${m.code}" data-cfg-field="days" value="${m.days}" class="plan-cfg-input w-20 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-center font-bold" />
+                          </td>
+                          <td class="p-3 text-center">
+                            <input type="number" step="0.5" min="0.5" data-cfg-code="${m.code}" data-cfg-field="rythme" value="${m.rythme}" class="plan-cfg-input w-20 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-center font-bold" />
+                          </td>
+                        </tr>
+                      `).join("")}
+                    </tbody>
+                  </table>
+                </div>
+                <div class="flex justify-end" dir="rtl">
+                  <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer">
+                    Enregistrer mon planning
+                  </button>
+                </div>
+              </form>
+            </div>
           </details>
         </div>
       `;
@@ -995,6 +1021,7 @@
       box.querySelectorAll(".todo-chk").forEach(chk => {
         chk.addEventListener("change", async () => {
           const code = chk.getAttribute("data-todo-code");
+          state.personalPlanning.ownerAccountKey = accKey;
           if (!state.personalPlanning.completedToday) state.personalPlanning.completedToday = {};
           state.personalPlanning.completedToday[code] = chk.checked;
           await persistPersonalData();
@@ -1004,6 +1031,7 @@
 
       box.querySelector("#personalPlanConfigForm")?.addEventListener("submit", async e => {
         e.preventDefault();
+        state.personalPlanning.ownerAccountKey = accKey;
         if (!state.personalPlanning.modules) state.personalPlanning.modules = {};
         box.querySelectorAll(".plan-cfg-input").forEach(inp => {
           const code = inp.getAttribute("data-cfg-code");
@@ -1020,7 +1048,7 @@
       });
 
       box.querySelector("#resetMyPlanBtn")?.addEventListener("click", async () => {
-        state.personalPlanning = createDefaultPlanningState();
+        state.personalPlanning = createDefaultPlanningState(accKey);
         await persistPersonalData();
         showFeedback("تمت إعادة ضبط خطتك الشخصية.");
         renderActiveView();
@@ -1559,7 +1587,9 @@
     }
 
     function renderReviserView(box) {
-      const rev = state.personalRevise || createDefaultReviseState();
+      const accKey = getAccountKey();
+      const rev = sanitizeReviseForAccount(state.personalRevise, accKey);
+      state.personalRevise = rev;
       const cards = Array.isArray(rev.cards) ? rev.cards : [];
       const readMap = rev.readCardIds || {};
       const modulesList = ["", ...DEFAULT_MODULES.map(m => m.name)];
@@ -1639,6 +1669,7 @@
       `;
 
       box.querySelector("#reviseModSelect")?.addEventListener("change", async e => {
+        state.personalRevise.ownerAccountKey = accKey;
         state.personalRevise.reviseModule = e.target.value;
         state.personalRevise.reviseIndex = 0;
         state.personalRevise.reviseShowAnswer = false;
@@ -1647,6 +1678,7 @@
       });
 
       box.querySelector("#toggleAnsBtn")?.addEventListener("click", async () => {
+        state.personalRevise.ownerAccountKey = accKey;
         state.personalRevise.reviseShowAnswer = !state.personalRevise.reviseShowAnswer;
         if (currentCard && state.personalRevise.reviseShowAnswer) {
           if (!state.personalRevise.readCardIds) state.personalRevise.readCardIds = {};
@@ -1658,6 +1690,7 @@
 
       box.querySelector("#toggleReadCardBtn")?.addEventListener("click", async () => {
         if (!currentCard) return;
+        state.personalRevise.ownerAccountKey = accKey;
         if (!state.personalRevise.readCardIds) state.personalRevise.readCardIds = {};
         state.personalRevise.readCardIds[currentCard.id] = !state.personalRevise.readCardIds[currentCard.id];
         await persistPersonalData();
@@ -1666,6 +1699,7 @@
 
       box.querySelector("#prevCardBtn")?.addEventListener("click", async () => {
         if (!filtered.length) return;
+        state.personalRevise.ownerAccountKey = accKey;
         state.personalRevise.reviseIndex = (state.personalRevise.reviseIndex - 1 + filtered.length) % filtered.length;
         state.personalRevise.reviseShowAnswer = false;
         await persistPersonalData();
@@ -1674,6 +1708,7 @@
 
       box.querySelector("#nextCardBtn")?.addEventListener("click", async () => {
         if (!filtered.length) return;
+        state.personalRevise.ownerAccountKey = accKey;
         state.personalRevise.reviseIndex = (state.personalRevise.reviseIndex + 1) % filtered.length;
         state.personalRevise.reviseShowAnswer = false;
         await persistPersonalData();
@@ -1689,6 +1724,7 @@
           showFeedback("يرجى إدخال السؤال والجواب.", true);
           return;
         }
+        state.personalRevise.ownerAccountKey = accKey;
         state.personalRevise.cards.push({
           id: Date.now(),
           module: mod,
@@ -1760,6 +1796,8 @@
         box.querySelector("#logoutBtn")?.addEventListener("click", async () => {
           await persistPersonalData();
           state.currentUser = { loggedIn: false, fullName: "Visiteur S5", email: "" };
+          state.personalPlanning = createDefaultPlanningState("guest");
+          state.personalRevise = createDefaultReviseState("guest");
           await loadPersonalDataForCurrentUser();
           showFeedback("تم تسجيل الخروج.");
           renderActiveView();
@@ -1822,6 +1860,8 @@
           fullName: isOwner ? "Hassan" : email.split("@")[0],
           email
         };
+        state.personalPlanning = createDefaultPlanningState(email);
+        state.personalRevise = createDefaultReviseState(email);
         await loadPersonalDataForCurrentUser();
         await autoRecalculateForNewDay(false);
         showFeedback(isOwner ? "تم تسجيل الدخول بحساب المالك (hassanarhassanar4@gmail.com)." : `تم تسجيل الدخول بحساب ${email}.`);
