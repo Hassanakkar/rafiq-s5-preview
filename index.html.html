@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rafiq · S5 — محاكاة التطبيق الكاملة</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["Inter", "system-ui", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: "Inter", system-ui, sans-serif;
+    }
+    .rafiq-panel {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1.25rem;
+      box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.05);
+    }
+    .dark .rafiq-panel {
+      background: #0f172a;
+      border-color: #1e293b;
+      box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.4);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors">
+  <!-- شريط التجربة السريعة لأدوار الحسابات -->
+  <div class="bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-2 text-xs">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="font-extrabold text-slate-700 dark:text-slate-300">تجربة سريعة:</span>
+        <button id="demoOwnerBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 font-bold hover:opacity-90 cursor-pointer">
+          👑 حساب الملك (hassanarhassanar4@gmail.com)
+        </button>
+        <button id="demoFriendBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold hover:border-blue-400 cursor-pointer">
+          👤 حساب الطالب
+        </button>
+        <button id="simulateNextDayBtn" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-950/70 text-indigo-800 dark:text-indigo-200 font-bold cursor-pointer">
+          ⏭ محاكاة اليوم التالي (Recalcul auto)
+        </button>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="themeToggleBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold cursor-pointer">
+          🌓 المظهر
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- رسالة تنبيه فورية -->
+  <div id="toastBanner" class="hidden max-w-6xl mx-auto mt-3 px-4">
+    <div id="toastText" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-bold shadow-md"></div>
+  </div>
+
+  <!-- الحاوية الرئيسية -->
+  <div class="max-w-6xl mx-auto px-4 py-5 space-y-5">
+    <!-- الهيدر العلوي -->
+    <header class="rafiq-panel p-4 sm:p-5 space-y-3">
+      <!-- عنوان التطبيق في أقصى الأعلى في الوسط -->
+      <div class="flex flex-col items-center justify-center text-center">
+        <div class="flex items-center justify-center gap-2.5 flex-wrap">
+          <span class="w-10 h-10 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-lg font-extrabold shadow-md shadow-blue-600/20">
+            ⚛️
+          </span>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            Rafiq · S5 · Physique
+          </h1>
+        </div>
+        <div id="accountBadgeBox" class="hidden mt-2 px-3.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs font-extrabold text-amber-900 dark:text-amber-200">
+          <span id="topAccountLabel"></span>
+        </div>
+      </div>
+
+      <!-- صف الأدوات: تسجيل الدخول في أقصى اليسار والنوتيفيكاسيون في أقصى اليمين -->
+      <div class="flex items-center justify-between gap-3 pt-1 border-t border-slate-100 dark:border-slate-800">
+        <!-- أقصى اليسار: تسجيل الدخول -->
+        <button data-nav="login" type="button" class="top-action-btn px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+          <span>🔐</span>
+          <span id="loginBtnLabel">تسجيل الدخول</span>
+        </button>
+
+        <!-- أقصى اليمين: Notifications -->
+        <button data-nav="notifications" type="button" class="top-action-btn relative px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+          <span>🔔</span>
+          <span>Notifications</span>
+          <span id="notifBadge" class="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">1</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- شريط الأقسام مع Réviser بين Résumés و Vidéos + زر البحث في مكان مناسب -->
+    <div class="flex items-center justify-center gap-2 flex-wrap">
+      <nav class="inline-flex items-center justify-center gap-1.5 flex-wrap p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <button data-sec="notes" type="button" class="sec-tab py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
+          📝 Notes
+        </button>
+        <button data-sec="videos" type="button" class="sec-tab py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
+          🎬 Vidéos
+        </button>
+        <button data-nav="reviser" type="button" class="top-action-btn py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5">
+          <span>🃏</span>
+          <span id="reviseCountLabel">Réviser (3)</span>
+        </button>
+        <button data-sec="resumes" type="button" class="sec-tab py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
+          📄 Résumés
+        </button>
+        <button data-sec="cours" type="button" class="sec-tab py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
+          📖 Cours
+        </button>
+        <button data-sec="planning" type="button" class="sec-tab py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
+          📅 Planning
+        </button>
+      </nav>
+
+      <!-- زر البحث في مكان مناسب بجانب شريط الأقسام -->
+      <button data-nav="search" type="button" class="top-action-btn py-2.5 px-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-400 text-xs sm:text-sm font-extrabold shadow-sm flex items-center gap-1.5 cursor-pointer">
+        <span>🔍</span>
+        <span>بحث</span>
+      </button>
+    </div>
+
+    <!-- منطقة المحتوى الديناميكي -->
+    <main id="mainContentContainer"></main>
+  </div>
+
+  <script>
+    const OWNER_EMAIL = "hassanarhassanar4@gmail.com";
+
+    // الموديلات السبعة المعتمدة فقط
+    const DEFAULT_MODULES = [
+      { code: "ELEC_ANA", name: "Électronique analogique", short: "Élec. Analog.", hours: 20, days: 22, rythme: 2.0, difficult: true },
+      { code: "EXCL_AV", name: "Excel avancé", short: "Excel avancé", hours: 10, days: 15, rythme: 1.0, difficult: false },
+      { code: "MECA_VIB", name: "Mécanique analytique et vibrations", short: "Méca. Analyt.", hours: 21, days: 23, rythme: 2.0, difficult: true },
+      { code: "PHYS_STAT", name: "Physique statistique", short: "Phys. Stat.", hours: 24, days: 25, rythme: 2.5, difficult: true },
+      { code: "PHYS_NUCL", name: "Physique nucléaire", short: "Phys. Nucléaire", hours: 17, days: 21, rythme: 1.5, difficult: true },
+      { code: "PHYS_MAT", name: "Physique des matériaux", short: "Phys. Matériaux", hours: 15, days: 18, rythme: 1.5, difficult: false },
+      { code: "ANG", name: "Anglais", short: "Anglais", hours: 12, days: 16, rythme: 1.0, difficult: false }
+    ];
+
+    const state = {
+      activeSection: "none",
+      dayOffset: 0,
+      lastPlanDateKey: new Date().toISOString().slice(0, 10),
+      carriedHours: {},
+      rattrapageCodes: [],
+      completedToday: {},
+      currentUser: {
+        loggedIn: false,
+        fullName: "Visiteur S5",
+        email: ""
+      },
+      registeredUsers: [
+        { fullName: "Hassan (Propriétaire)", email: "hassanarhassanar4@gmail.com", password: "123" },
+        { fullName: "Ami S5", email: "ami.s5@rafiq.edu", password: "123" }
+      ],
+      pendingSubmissions: [
+        {
+          id: 9001,
+          section: "videos",
+          moduleName: "Excel avancé",
+          title: "RechercheV et Index/Equiv (مقترح من طالب)",
+          url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+          submittedBy: "ami.s5@rafiq.edu",
+          createdAt: "14:20"
+        }
+      ],
+      coursHub: {
+        selectedMaterialId: "",
+        activeCategory: "cours",
+        showAddMatForm: false,
+        materials: DEFAULT_MODULES.map((m, idx) => ({
+          id: "mat_" + (idx + 1),
+          name: m.name,
+          files: {
+            cours: [],
+            tds: [],
+            examens: idx === 2
+              ? [{ id: 199, name: "Calendrier_Examens_S5_Physique.pdf", kind: "pdf", url: "#" }]
+              : []
+          }
+        }))
+      },
+      resumesHub: {
+        selectedMaterial: "",
+        showAddFicheForm: false,
+        materials: DEFAULT_MODULES.map(m => m.name),
+        items: {}
+      },
+      videosHub: {
+        selectedMatName: "Excel avancé",
+        showAddForm: false,
+        materials: DEFAULT_MODULES.map(m => m.name),
+        items: [
+          { id: 301, moduleName: "Excel avancé", title: "Fonction IF · Autre", url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" },
+          { id: 302, moduleName: "Électronique analogique", title: "Amplificateur Opérationnel — Montage Inverseur", url: "https://www.youtube.com/watch?v=71h8GgAZR2Q" }
+        ]
+      },
+      videoVuByAccount: {
+        guest: {},
+        "hassanarhassanar4@gmail.com": { 301: true },
+        "ami.s5@rafiq.edu": {}
+      },
+      notesList: [
+        {
+          id: 501,
+          title: "إعلان انطلاق الأعمال التطبيقية (TPs) — الفصل الخامس",
+          category: "Travaux Pratiques (TP)",
+          body: "يرجى من جميع طلبة S5 الالتحاق بالمختبر حسب الأفواج المعلنة ابتداءً من يوم الإثنين على الساعة 08:30.",
+          fileName: "",
+          fileKind: "",
+          fileUrl: "",
+          createdAt: "اليوم"
+        }
+      ],
+      notifications: [
+        {
+          id: 601,
+          title: "إعلان جديد (Travaux Pratiques): انطلاق الأعمال التطبيقية S5",
+          body: "يرجى من جميع طلبة S5 الالتحاق بالمختبر حسب الأفواج المعلنة.",
+          time: "اليوم",
+          relatedNoteId: 501
+        }
+      ],
+      notifReadsByAccount: {
+        guest: {},
+        "hassanarhassanar4@gmail.com": {},
+        "ami.s5@rafiq.edu": {}
+      },
+      cards: [
+        {
+          id: 701,
+          module: "Électronique analogique",
+          question: "ما هو مبدأ عمل مكبر العمليات المثالي (Amplificateur Opérationnel Idéal)؟",
+          answer: "يمتلك كسباً تفاضلياً لانهائياً، وممانعة دخل لانهائية، وممانعة خرج معدومة مع فرض تياري دخل يساويان الصفر في نظام التغذية السالبة الخطي.",
+          ownerAccountKey: "hassanarhassanar4@gmail.com",
+          isPublic: true,
+          status: "approved"
+        },
+        {
+          id: 702,
+          module: "Physique statistique",
+          question: "ما هي علاقة بولتزمان للإنتروبيا (Entropie de Boltzmann)؟",
+          answer: "S = k_B · ln(Ω) حيث Ω هو عدد الحالات المجهرية المتاحة للنظام.",
+          ownerAccountKey: "hassanarhassanar4@gmail.com",
+          isPublic: true,
+          status: "approved"
+        },
+        {
+          id: 703,
+          module: "Excel avancé",
+          question: "كيف نكتب صيغة شرطية متداخلة في Excel؟",
+          answer: "=SI(A1>=10; \"Validé\"; \"Rattrapage\")",
+          ownerAccountKey: "hassanarhassanar4@gmail.com",
+          isPublic: true,
+          status: "approved"
+        }
+      ],
+      reviseModule: "",
+      reviseIndex: 0,
+      reviseShowAnswer: false
+    };
+
+    function roundHalf(v) {
+      return Math.round(v * 2) / 2;
+    }
+
+    function fmtHours(v) {
+      const r = roundHalf(v);
+      return Number.isInteger(r) ? `${r} h` : `${r.toFixed(1)} h`;
+    }
+
+    function isOwnerUser() {
+      return Boolean(
+        state.currentUser.loggedIn &&
+          (state.currentUser.email || "").trim().toLowerCase() === OWNER_EMAIL.toLowerCase()
+      );
+    }
+
+    function getAccountKey() {
+      if (state.currentUser.loggedIn && state.currentUser.email) {
+        return state.currentUser.email.trim().toLowerCase();
+      }
+      return "guest";
+    }
+
+    function showFeedback(msg, isWarn = false) {
+      const banner = document.getElementById("toastBanner");
+      const text = document.getElementById("toastText");
+      text.textContent = msg;
+      text.className = `px-4 py-2.5 rounded-xl text-white text-xs sm:text-sm font-bold shadow-md ${
+        isWarn ? "bg-amber-600" : "bg-emerald-600"
+      }`;
+      banner.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        banner.classList.add("hidden");
+      }, 3600);
+    }
+
+    function computePaceMetrics() {
+      const sumRythme = roundHalf(DEFAULT_MODULES.reduce((acc, m) => acc + m.rythme, 0));
+      const totalWork = DEFAULT_MODULES.reduce(
+        (acc, m) => acc + m.hours + Number(state.carriedHours[m.code] || 0),
+        0
+      );
+      const horizon = Math.max(...DEFAULT_MODULES.map(m => m.days));
+      const avg = totalWork / Math.max(1, horizon);
+      const minDaily = Math.max(1.0, roundHalf(avg));
+      const maxDaily = Math.max(minDaily + 0.5, roundHalf(Math.max(avg * 1.25, sumRythme * 0.6)));
+      return { sumRythme, minDaily, maxDaily, horizon };
+    }
+
+    function buildFullSchedule() {
+      const pace = computePaceMetrics();
+      const budget = roundHalf((pace.minDaily + pace.maxDaily) / 2);
+      const rem = {};
+      const streak = {};
+      const lastDay = {};
+      DEFAULT_MODULES.forEach(m => {
+        rem[m.code] = roundHalf(m.hours + Number(state.carriedHours[m.code] || 0));
+        streak[m.code] = 0;
+        lastDay[m.code] = -99;
+      });
+
+      const daysList = [];
+      const baseDate = new Date();
+      baseDate.setDate(baseDate.getDate() + state.dayOffset);
+
+      for (let d = 0; d < pace.horizon; d++) {
+        const dt = new Date(baseDate);
+        dt.setDate(baseDate.getDate() + d);
+        const dateStr = dt.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+
+        const candidates = [];
+        DEFAULT_MODULES.forEach(m => {
+          const r = rem[m.code];
+          if (r <= 0) return;
+          const daysLeft = Math.max(1, m.days - d);
+          const urgency = r / daysLeft;
+          const isRatt = d === 0 && state.rattrapageCodes.includes(m.code) ? 1 : 0;
+          const restBonus = d - lastDay[m.code] >= 2 ? 1.5 : 0;
+          const fatigue = m.difficult && streak[m.code] >= 3 ? -3.0 : 0;
+          const score = isRatt * 10 + urgency * 4 + restBonus + fatigue;
+          candidates.push({ score, urgency, m });
+        });
+
+        candidates.sort((a, b) => b.score - a.score || b.urgency - a.urgency);
+        const chosen = candidates.slice(0, 4).map(c => c.m);
+
+        if (chosen.length === 0) {
+          daysList.push({ dayNum: d + 1, dateStr, items: [], totalH: 0 });
+          continue;
+        }
+
+        const weights = chosen.map(m => {
+          const daysLeft = Math.max(1, m.days - d);
+          let w = Math.max(m.rythme, rem[m.code] / daysLeft);
+          if (m.difficult && streak[m.code] >= 3) w = Math.min(w, 1.0);
+          return w;
+        });
+        const wSum = weights.reduce((a, b) => a + b, 0) || 1;
+
+        const items = [];
+        let totalH = 0;
+        chosen.forEach((m, i) => {
+          let alloc = Math.max(0.5, roundHalf((weights[i] / wSum) * budget));
+          if (m.difficult && streak[m.code] >= 3) alloc = Math.min(alloc, 1.0);
+          alloc = roundHalf(Math.min(alloc, rem[m.code]));
+          if (alloc <= 0) return;
+
+          rem[m.code] = roundHalf(rem[m.code] - alloc);
+          totalH = roundHalf(totalH + alloc);
+          streak[m.code] = lastDay[m.code] === d - 1 ? streak[m.code] + 1 : 1;
+          lastDay[m.code] = d;
+          items.push({
+            code: m.code,
+            name: m.name,
+            short: m.short,
+            hours: alloc,
+            isRattrapage: d === 0 && state.rattrapageCodes.includes(m.code)
+          });
+        });
+
+        const chosenSet = new Set(items.map(it => it.code));
+        DEFAULT_MODULES.forEach(m => {
+          if (!chosenSet.has(m.code)) streak[m.code] = 0;
+        });
+
+        daysList.push({ dayNum: d + 1, dateStr, items, totalH });
+      }
+      return daysList;
+    }
+
+    function autoRecalculateForNewDay(forceAdvance = false) {
+      const realToday = new Date().toISOString().slice(0, 10);
+      if (!forceAdvance && state.lastPlanDateKey === realToday) return;
+
+      const prevSched = buildFullSchedule();
+      const day1 = prevSched[0] ? prevSched[0].items : [];
+      const newRatt = [];
+      day1.forEach(it => {
+        if (!state.completedToday[it.code]) {
+          state.carriedHours[it.code] = roundHalf(Number(state.carriedHours[it.code] || 0) + it.hours);
+          newRatt.push(it.code);
+        }
+      });
+      state.rattrapageCodes = newRatt;
+      state.completedToday = {};
+      if (forceAdvance) state.dayOffset += 1;
+      state.lastPlanDateKey = realToday;
+      showFeedback("🔄 تم تحديث خطة اليوم تلقائياً وترحيل المواد غير المنجزة إلى الأيام المتبقية.");
+    }
+
+    function submitPendingContribution(payload) {
+      state.pendingSubmissions.unshift({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        submittedBy: state.currentUser.loggedIn ? state.currentUser.email : "Visiteur S5",
+        createdAt: new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
+        ...payload
+      });
+    }
+
+    function approvePendingContribution(subId) {
+      if (!isOwnerUser()) return false;
+      const idx = state.pendingSubmissions.findIndex(s => s.id === subId);
+      if (idx === -1) return false;
+      const item = state.pendingSubmissions[idx];
+
+      if (item.section === "cours") {
+        const mat = state.coursHub.materials.find(m => m.name === item.moduleName);
+        if (mat) {
+          mat.files[item.category || "cours"].unshift({
+            id: Date.now(),
+            name: item.fileName,
+            kind: item.fileKind || "pdf",
+            url: item.fileUrl || "#"
+          });
+        }
+      } else if (item.section === "resumes") {
+        if (!Array.isArray(state.resumesHub.items[item.moduleName])) {
+          state.resumesHub.items[item.moduleName] = [];
+        }
+        state.resumesHub.items[item.moduleName].unshift({
+          id: Date.now(),
+          title: item.title,
+          fileName: item.fileName,
+          kind: item.fileKind || "pdf",
+          url: item.fileUrl || "#"
+        });
+      } else if (item.section === "videos") {
+        state.videosHub.items.unshift({
+          id: Date.now(),
+          moduleName: item.moduleName,
+          title: item.title,
+          url: item.url
+        });
+      } else if (item.section === "notes") {
+        const newNote = {
+          id: Date.now(),
+          title: item.title,
+          category: item.category || "Annonce Université",
+          body: item.body || "",
+          fileName: item.fileName || "",
+          fileKind: item.fileKind || "",
+          fileUrl: item.fileUrl || "",
+          createdAt: "الآن"
+        };
+        state.notesList.unshift(newNote);
+        state.notifications.unshift({
+          id: Date.now() + 1,
+          title: `إعلان جديد (${newNote.category}): ${newNote.title}`,
+          body: newNote.body || (newNote.fileName ? `ملف مرفق: ${newNote.fileName}` : "إعلان منشور في Notes"),
+          time: "الآن",
+          relatedNoteId: newNote.id
+        });
+      }
+
+      state.pendingSubmissions.splice(idx, 1);
+      return true;
+    }
+
+    function rejectPendingContribution(subId) {
+      if (!isOwnerUser()) return false;
+      state.pendingSubmissions = state.pendingSubmissions.filter(s => s.id !== subId);
+      return true;
+    }
+
+    function renderPendingModerationBox(sectionKey, sectionLabel) {
+      const owner = isOwnerUser();
+      const list = state.pendingSubmissions.filter(s => s.section === sectionKey);
+
+      if (owner) {
+        if (list.length === 0) {
+          return `
+            <div class="p-3 rounded-2xl border border-dashed border-amber-300 dark:border-amber-700/70 bg-amber-50/40 dark:bg-amber-950/15 text-xs text-amber-900 dark:text-amber-200 font-semibold">
+              ⏳ لا توجد إضافات مقترحة في انتظار موافقتك في قسم <b>${sectionLabel}</b> حالياً.
+            </div>
+          `;
+        }
+        return `
+          <div class="p-4 rounded-2xl border-2 border-amber-300 dark:border-amber-700 bg-amber-50/80 dark:bg-amber-950/30 space-y-3">
+            <div class="text-xs sm:text-sm font-extrabold text-amber-950 dark:text-amber-200">
+              ⏳ إضافات بانتظار موافقتك في ${sectionLabel} (${list.length}) — لا تظهر للجميع حتى تقبلها
+            </div>
+            <div class="space-y-2">
+              ${list.map(item => `
+                <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 flex items-center justify-between gap-3 flex-wrap">
+                  <div class="space-y-0.5 min-w-0">
+                    <div class="text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                      ${item.moduleName ? `${item.moduleName} · ` : ""}مقترح بواسطة ${item.submittedBy} (${item.createdAt})
+                    </div>
+                    <div class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate">
+                      ${item.title || item.fileName}
+                    </div>
+                    ${item.url ? `<div class="text-[11px] text-violet-600 truncate">${item.url}</div>` : ""}
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" data-approve-sub="${item.id}" class="approve-sub-btn px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
+                      Accepter ✓
+                    </button>
+                    <button type="button" data-reject-sub="${item.id}" class="reject-sub-btn px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
+                      Refuser ✕
+                    </button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      if (list.length === 0) return "";
+      return `
+        <div class="p-3.5 rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50/60 dark:bg-amber-950/20 space-y-2">
+          <div class="text-xs font-extrabold text-amber-900 dark:text-amber-200">
+            ⏳ إضافات قيد المراجعة لدى المسؤول (${list.length}) — ستظهر للجميع بعد قبولها
+          </div>
+          <div class="space-y-1.5">
+            ${list.map(item => `
+              <div class="px-3 py-2 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-amber-100 dark:border-amber-900 flex items-center justify-between gap-2 text-xs">
+                <span class="font-bold truncate">${item.title || item.fileName}</span>
+                <span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 text-[10px] font-extrabold">
+                  En attente
+                </span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function bindPendingModerationEvents(box) {
+      box.querySelectorAll(".approve-sub-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.getAttribute("data-approve-sub"));
+          if (approvePendingContribution(id)) {
+            showFeedback("تم قبول الإضافة ونشرها للجميع.");
+            renderActiveView();
+          }
+        });
+      });
+      box.querySelectorAll(".reject-sub-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.getAttribute("data-reject-sub"));
+          if (rejectPendingContribution(id)) {
+            showFeedback("تم رفض الإضافة وحذفها.", true);
+            renderActiveView();
+          }
+        });
+      });
+    }
+
+    function updateHeader() {
+      const badgeBox = document.getElementById("accountBadgeBox");
+      const accLabel = document.getElementById("topAccountLabel");
+
+      if (!state.currentUser.loggedIn) {
+        badgeBox.classList.add("hidden");
+        accLabel.textContent = "";
+      } else if (isOwnerUser()) {
+        badgeBox.classList.remove("hidden");
+        badgeBox.className = "px-3.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs font-extrabold text-amber-900 dark:text-amber-200";
+        accLabel.textContent = "👑 حساب الملك";
+      } else {
+        badgeBox.classList.remove("hidden");
+        badgeBox.className = "px-3.5 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 text-xs font-extrabold text-blue-900 dark:text-blue-200";
+        accLabel.textContent = "👤 حساب الطالب";
+      }
+
+      document.getElementById("loginBtnLabel").textContent = state.currentUser.loggedIn ? "حسابي" : "تسجيل الدخول";
+
+      const acc = getAccountKey();
+      const reads = state.notifReadsByAccount[acc] || {};
+      const unread = state.notifications.filter(n => !reads[n.id]).length;
+      const badge = document.getElementById("notifBadge");
+      badge.textContent = String(unread);
+      badge.classList.toggle("hidden", unread === 0);
+
+      document.getElementById("reviseCountLabel").textContent = `Réviser (${state.cards.length})`;
+
+      document.querySelectorAll(".sec-tab").forEach(tab => {
+        const isAct = tab.getAttribute("data-sec") === state.activeSection;
+        tab.className = `sec-tab py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer ${
+          isAct
+            ? "bg-blue-600 text-white shadow-sm"
+            : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+        }`;
+      });
+    }
+
+    function renderActiveView() {
+      updateHeader();
+      const box = document.getElementById("mainContentContainer");
+      const sec = state.activeSection;
+      if (sec === "none") {
+        box.innerHTML = "";
+        return;
+      }
+      if (sec === "planning") renderPlanningView(box);
+      else if (sec === "cours") renderCoursView(box);
+      else if (sec === "resumes") renderResumesView(box);
+      else if (sec === "videos") renderVideosView(box);
+      else if (sec === "notes") renderNotesView(box);
+      else if (sec === "notifications") renderNotificationsView(box);
+      else if (sec === "reviser") renderReviserView(box);
+      else if (sec === "search") renderSearchView(box);
+      else if (sec === "login") renderLoginView(box);
+    }
+
+    function renderPlanningView(box) {
+      const pace = computePaceMetrics();
+      const schedule = buildFullSchedule();
+      const today = schedule[0] || { items: [], totalH: 0 };
+
+      box.innerHTML = `
+        <div class="space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="rafiq-panel p-4">
+              <div class="text-xs font-bold text-slate-500">Somme des rythmes</div>
+              <div class="text-2xl font-extrabold mt-1">${fmtHours(pace.sumRythme)}</div>
+            </div>
+            <div class="rafiq-panel p-4">
+              <div class="text-xs font-bold text-slate-500">الحد الأدنى الضروري يومياً</div>
+              <div class="text-2xl font-extrabold text-blue-600 dark:text-blue-400 mt-1">${fmtHours(pace.minDaily)}</div>
+            </div>
+            <div class="rafiq-panel p-4">
+              <div class="text-xs font-bold text-slate-500">الحد الأقصى اليومي</div>
+              <div class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">${fmtHours(pace.maxDaily)}</div>
+            </div>
+          </div>
+
+          <details class="rafiq-panel p-5 sm:p-6">
+            <summary class="text-lg sm:text-xl font-extrabold cursor-pointer select-none flex items-center justify-between gap-2">
+              <span>✅ À faire aujourd'hui</span>
+              <span class="px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-xs font-extrabold">
+                مجموع اليوم: ${fmtHours(today.totalH)} (حد أقصى 4 مواد)
+              </span>
+            </summary>
+            <div class="mt-4 space-y-2.5">
+              <p class="text-xs text-slate-500">يُعاد احتساب الخطة تلقائياً عند حلول اليوم التالي مع ترحيل غير المنجز.</p>
+              ${today.items.map(it => {
+                const done = Boolean(state.completedToday[it.code]);
+                return `
+                  <label class="flex items-center justify-between p-3.5 rounded-2xl border transition cursor-pointer ${
+                    done
+                      ? "bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800 line-through opacity-75"
+                      : "bg-slate-50/80 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 hover:border-blue-400"
+                  }">
+                    <div class="flex items-center gap-3">
+                      <input type="checkbox" data-todo-code="${it.code}" ${done ? "checked" : ""} class="todo-chk w-4 h-4 accent-blue-600 rounded" />
+                      <span class="text-sm font-extrabold">${it.name}</span>
+                      ${it.isRattrapage ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">⏰ rattrapage</span>` : ""}
+                    </div>
+                    <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                      ${fmtHours(it.hours)}
+                    </span>
+                  </label>
+                `;
+              }).join("")}
+            </div>
+          </details>
+
+          <details class="rafiq-panel p-5 sm:p-6">
+            <summary class="text-lg sm:text-xl font-extrabold cursor-pointer select-none">
+              🗓️ Les 7 prochains jours
+            </summary>
+            <div class="mt-4 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
+                ${schedule.slice(0, 7).map(d => `
+                  <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+                    <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-1.5">
+                      <span class="text-xs font-extrabold">Jour ${d.dayNum}</span>
+                      <span class="text-[11px] font-bold text-blue-600 dark:text-blue-400">${fmtHours(d.totalH)}</span>
+                    </div>
+                    <div class="text-[10px] text-slate-500">${d.dateStr}</div>
+                    <div class="space-y-1">
+                      ${d.items.map(it => `
+                        <div class="text-[11px] font-semibold flex items-center justify-between gap-1">
+                          <span class="truncate">${it.short}</span>
+                          <span class="font-extrabold shrink-0">${fmtHours(it.hours)}</span>
+                        </div>
+                      `).join("")}
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+
+              <details class="pt-2">
+                <summary class="text-xs font-extrabold text-blue-600 dark:text-blue-400 cursor-pointer">
+                  📆 عرض البرنامج الكامل (Emploi du temps complet — ${pace.horizon} jours)
+                </summary>
+                <div class="mt-3 space-y-2 max-h-72 overflow-y-auto pr-1">
+                  ${schedule.map(d => `
+                    <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 text-xs flex items-center justify-between gap-2 flex-wrap">
+                      <span class="font-extrabold">Jour ${d.dayNum} (${d.dateStr}) · ${fmtHours(d.totalH)}</span>
+                      <span class="text-slate-600 dark:text-slate-300">
+                        ${d.items.map(it => `${it.name} (${fmtHours(it.hours)})`).join(" · ")}
+                      </span>
+                    </div>
+                  `).join("")}
+                </div>
+              </details>
+            </div>
+          </details>
+        </div>
+      `;
+
+      box.querySelectorAll(".todo-chk").forEach(chk => {
+        chk.addEventListener("change", () => {
+          const code = chk.getAttribute("data-todo-code");
+          state.completedToday[code] = chk.checked;
+          renderActiveView();
+        });
+      });
+    }
+
+    function renderCoursView(box) {
+      const owner = isOwnerUser();
+      const hub = state.coursHub;
+      const selectedMat = hub.materials.find(m => m.id === hub.selectedMaterialId) || null;
+      const activeCat = hub.activeCategory || "cours";
+      const catLabels = { cours: "Cours", tds: "TDs", examens: "Examens" };
+      const files = selectedMat ? selectedMat.files[activeCat] || [] : [];
+
+      box.innerHTML = `
+        <div class="space-y-5">
+          <div class="rafiq-panel p-5 sm:p-6 space-y-5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h2 class="text-2xl font-extrabold">📖 Cours, TDs et examens</h2>
+              <span class="text-xs font-bold text-slate-500">${hub.materials.length} matières</span>
+            </div>
+
+            ${renderPendingModerationBox("cours", "Cours")}
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
+              ${hub.materials.map(m => {
+                const isSel = selectedMat && selectedMat.id === m.id;
+                return `
+                  <button type="button" data-pick-mat="${m.id}" class="cours-mat-btn flex flex-col items-center text-center p-2.5 rounded-2xl transition cursor-pointer">
+                    <div class="w-16 h-16 rounded-2xl flex items-center justify-center border transition ${
+                      isSel
+                        ? "bg-blue-600 border-blue-600 text-white shadow-md shadow-blue-600/20"
+                        : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-blue-400"
+                    }">
+                      <span class="text-2xl">📘</span>
+                    </div>
+                    <span class="mt-2 text-xs font-bold leading-snug">${m.name}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          ${
+            selectedMat
+              ? `
+                <div class="rafiq-panel p-5 sm:p-6 space-y-5">
+                  <h3 class="text-xl font-extrabold flex items-center gap-2">
+                    <span>📘</span>
+                    <span>${selectedMat.name}</span>
+                  </h3>
+
+                  <div class="grid grid-cols-3 gap-3 max-w-md">
+                    ${["cours", "tds", "examens"].map(cKey => {
+                      const cnt = (selectedMat.files[cKey] || []).length;
+                      const isAct = activeCat === cKey;
+                      const ico = cKey === "cours" ? "📖" : cKey === "tds" ? "✏️" : "📝";
+                      return `
+                        <button type="button" data-pick-cat="${cKey}" class="cours-cat-btn p-3 rounded-2xl border flex flex-col items-center transition cursor-pointer ${
+                          isAct
+                            ? "bg-blue-600 border-blue-600 text-white shadow-sm"
+                            : "bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 hover:border-blue-400"
+                        }">
+                          <span class="text-xl">${ico}</span>
+                          <span class="text-xs font-extrabold mt-1">${catLabels[cKey]} (${cnt})</span>
+                        </button>
+                      `;
+                    }).join("")}
+                  </div>
+
+                  <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3 flex-wrap">
+                    <div class="flex items-center gap-3 flex-wrap">
+                      <label for="coursFileInp" class="px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-xs font-extrabold cursor-pointer">
+                        ↑ ${owner ? "Upload (PDF / Image)" : "Proposer un fichier (PDF / Image)"}
+                      </label>
+                      <input id="coursFileInp" type="file" accept="application/pdf,image/*" class="hidden" />
+                      <span id="coursFileLabel" class="text-xs text-slate-500 font-semibold">
+                        ${owner ? "يُنشر مباشرة للجميع" : "يُرسل للمسؤول ولا يظهر قبل القبول"}
+                      </span>
+                    </div>
+                    <button id="coursSubmitFileBtn" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">
+                      ${owner ? "Ajouter le fichier" : "إرسال للمراجعة"}
+                    </button>
+                  </div>
+
+                  <div class="space-y-3">
+                    ${
+                      files.length === 0
+                        ? `<p class="text-xs text-slate-500 text-center py-4">لا توجد ملفات منشورة في ${catLabels[activeCat]} بعد.</p>`
+                        : files.map(f => `
+                            <div class="p-4 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 flex-wrap">
+                              <span class="text-xs sm:text-sm font-extrabold">
+                                ${f.kind === "image" ? "🖼️" : "📄"} ${f.name}
+                              </span>
+                              <a href="${f.url}" target="_blank" download="${f.name}" class="px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-xs font-extrabold hover:border-blue-500">
+                                Ouvrir / Télécharger
+                              </a>
+                            </div>
+                          `).join("")
+                    }
+                  </div>
+                </div>
+              `
+              : ""
+          }
+        </div>
+      `;
+
+      box.querySelectorAll(".cours-mat-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const mid = btn.getAttribute("data-pick-mat");
+          hub.selectedMaterialId = hub.selectedMaterialId === mid ? "" : mid;
+          renderActiveView();
+        });
+      });
+
+      box.querySelectorAll(".cours-cat-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          hub.activeCategory = btn.getAttribute("data-pick-cat");
+          renderActiveView();
+        });
+      });
+
+      const fInp = document.getElementById("coursFileInp");
+      if (fInp) {
+        fInp.addEventListener("change", () => {
+          if (fInp.files && fInp.files[0]) {
+            document.getElementById("coursFileLabel").textContent = fInp.files[0].name;
+          }
+        });
+      }
+
+      const subFileBtn = document.getElementById("coursSubmitFileBtn");
+      if (subFileBtn && selectedMat) {
+        subFileBtn.addEventListener("click", () => {
+          const file = fInp && fInp.files && fInp.files[0];
+          const fName = file ? file.name : `${selectedMat.name}_${catLabels[activeCat]}_Doc.pdf`;
+          const isImg = file ? (file.type || "").startsWith("image/") : false;
+          const fUrl = file ? URL.createObjectURL(file) : "#";
+
+          if (owner) {
+            selectedMat.files[activeCat].unshift({ id: Date.now(), name: fName, kind: isImg ? "image" : "pdf", url: fUrl });
+            showFeedback(`تم رفع « ${fName} » ونشره مباشرة.`);
+          } else {
+            submitPendingContribution({
+              section: "cours",
+              moduleName: selectedMat.name,
+              category: activeCat,
+              title: fName,
+              fileName: fName,
+              fileKind: isImg ? "image" : "pdf",
+              fileUrl: fUrl
+            });
+            showFeedback("تم إرسال الملف للمسؤول؛ لن يظهر للجميع حتى يتم قبوله.");
+          }
+          renderActiveView();
+        });
+      }
+
+      bindPendingModerationEvents(box);
+    }
+
+    function renderResumesView(box) {
+      const owner = isOwnerUser();
+      const rHub = state.resumesHub;
+      const selMat = rHub.selectedMaterial;
+      const list = selMat ? rHub.items[selMat] || [] : [];
+
+      box.innerHTML = `
+        <div class="space-y-5">
+          <div class="rafiq-panel p-5 sm:p-6 space-y-4">
+            <h2 class="text-2xl font-extrabold">📄 Résumés & Fiches</h2>
+            ${renderPendingModerationBox("resumes", "Résumés")}
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              ${rHub.materials.map(mName => {
+                const isAct = selMat === mName;
+                return `
+                  <button type="button" data-pick-res="${mName}" class="res-mat-btn p-3 rounded-2xl border text-center transition cursor-pointer ${
+                    isAct
+                      ? "bg-blue-600 border-blue-600 text-white font-extrabold shadow-sm"
+                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-blue-400 font-bold"
+                  }">
+                    <div class="text-lg">📑</div>
+                    <div class="text-xs mt-1">${mName}</div>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          ${
+            selMat
+              ? `
+                <div class="rafiq-panel p-5 sm:p-6 space-y-4">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <h3 class="text-xl font-extrabold">📄 Résumés · ${selMat}</h3>
+                    <button id="toggleAddFicheBtn" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold cursor-pointer">
+                      + ${owner ? "Ajouter une fiche" : "Proposer une fiche (pour approbation)"}
+                    </button>
+                  </div>
+
+                  ${
+                    rHub.showAddFicheForm
+                      ? `
+                        <form id="addFicheForm" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
+                          <input id="ficheTitleInp" type="text" required placeholder="Titre de la fiche..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-bold" />
+                          <input id="ficheFileInp" type="file" accept="application/pdf,image/*" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs" />
+                          <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold cursor-pointer">
+                            ${owner ? "Enregistrer la fiche" : "Envoyer au responsable"}
+                          </button>
+                        </form>
+                      `
+                      : ""
+                  }
+
+                  <div class="space-y-3">
+                    ${
+                      list.length === 0
+                        ? `<p class="text-xs text-slate-500 text-center py-4">لا توجد ملخصات منشورة لهذه المادة بعد.</p>`
+                        : list.map(item => `
+                            <div class="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 flex-wrap">
+                              <div>
+                                <div class="text-sm font-extrabold">${item.title}</div>
+                                <div class="text-[11px] text-slate-500">${item.fileName}</div>
+                              </div>
+                              <a href="${item.url}" target="_blank" download="${item.fileName}" class="px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-xs font-extrabold">
+                                Ouvrir / Télécharger
+                              </a>
+                            </div>
+                          `).join("")
+                    }
+                  </div>
+                </div>
+              `
+              : ""
+          }
+        </div>
+      `;
+
+      box.querySelectorAll(".res-mat-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const m = btn.getAttribute("data-pick-res");
+          rHub.selectedMaterial = rHub.selectedMaterial === m ? "" : m;
+          rHub.showAddFicheForm = false;
+          renderActiveView();
+        });
+      });
+
+      document.getElementById("toggleAddFicheBtn")?.addEventListener("click", () => {
+        rHub.showAddFicheForm = !rHub.showAddFicheForm;
+        renderActiveView();
+      });
+
+      document.getElementById("addFicheForm")?.addEventListener("submit", e => {
+        e.preventDefault();
+        const titleVal = (document.getElementById("ficheTitleInp")?.value || "").trim();
+        const file = document.getElementById("ficheFileInp")?.files?.[0] || null;
+        if (!titleVal || !selMat) return;
+        const fileName = file ? file.name : `${titleVal.replace(/\s+/g, "_")}.pdf`;
+        const isImg = file ? (file.type || "").startsWith("image/") : false;
+        const fileUrl = file ? URL.createObjectURL(file) : "#";
+
+        if (owner) {
+          if (!Array.isArray(rHub.items[selMat])) rHub.items[selMat] = [];
+          rHub.items[selMat].unshift({ id: Date.now(), title: titleVal, fileName, kind: isImg ? "image" : "pdf", url: fileUrl });
+          showFeedback(`تمت إضافة الملخص « ${titleVal} ».`);
+        } else {
+          submitPendingContribution({
+            section: "resumes",
+            moduleName: selMat,
+            title: titleVal,
+            fileName,
+            fileKind: isImg ? "image" : "pdf",
+            fileUrl
+          });
+          showFeedback("تم إرسال الملخص للمسؤول؛ لن يظهر للجميع حتى يتم قبوله.");
+        }
+        rHub.showAddFicheForm = false;
+        renderActiveView();
+      });
+
+      bindPendingModerationEvents(box);
+    }
+
+    function renderVideosView(box) {
+      const owner = isOwnerUser();
+      const acc = getAccountKey();
+      if (!state.videoVuByAccount[acc]) state.videoVuByAccount[acc] = {};
+      const vuMap = state.videoVuByAccount[acc];
+      const vHub = state.videosHub;
+      const selMat = vHub.selectedMatName;
+      const matVideos = vHub.items.filter(v => v.moduleName === selMat);
+
+      box.innerHTML = `
+        <div class="space-y-5">
+          <div class="rafiq-panel p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h2 class="text-2xl font-extrabold text-violet-950 dark:text-violet-200">🎬 Vidéos par matière</h2>
+              <span class="text-xs font-bold text-violet-600 dark:text-violet-400">
+                حساب « ${state.currentUser.loggedIn ? state.currentUser.email : "Visiteur"} »
+              </span>
+            </div>
+
+            ${renderPendingModerationBox("videos", "Vidéos")}
+
+            <div class="flex items-center gap-2 flex-wrap">
+              ${vHub.materials.map(mName => {
+                const isAct = selMat === mName;
+                return `
+                  <button type="button" data-pick-vmat="${mName}" class="vid-mat-pill px-3.5 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                    isAct
+                      ? "bg-violet-600 text-white shadow-sm shadow-violet-600/20"
+                      : "bg-violet-50 dark:bg-violet-950/30 text-violet-900 dark:text-violet-200 border border-violet-200 dark:border-violet-800 hover:border-violet-500"
+                  }">
+                    ${mName}
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="rafiq-panel p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between gap-2 flex-wrap border-b border-violet-100 dark:border-violet-900/50 pb-3">
+              <h3 class="text-xl font-extrabold text-violet-950 dark:text-violet-200">🎬 Vidéos · ${selMat}</h3>
+              <button id="toggleAddVidBtn" type="button" class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold cursor-pointer">
+                + ${owner ? "Ajouter une vidéo" : "Proposer une vidéo (pour approbation)"}
+              </button>
+            </div>
+
+            ${
+              vHub.showAddForm
+                ? `
+                  <form id="addVidForm" class="p-4 rounded-2xl bg-violet-50/50 dark:bg-violet-950/20 border border-violet-200 dark:border-violet-800 space-y-3">
+                    <input id="vidTitleInp" type="text" required placeholder="Titre (ex: Chapitre 1)" class="w-full rounded-xl border border-violet-200 dark:border-violet-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-bold" />
+                    <input id="vidUrlInp" type="url" required placeholder="Lien (YouTube, Facebook...)" class="w-full rounded-xl border border-violet-200 dark:border-violet-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-bold" />
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-violet-600 text-white text-xs font-extrabold cursor-pointer">
+                      ${owner ? "Ajouter le lien" : "Envoyer au responsable"}
+                    </button>
+                  </form>
+                `
+                : ""
+            }
+
+            <div class="space-y-3">
+              ${
+                matVideos.length === 0
+                  ? `<p class="text-xs text-slate-500 text-center py-4">لا توجد فيديوهات منشورة لهذا الموديل بعد.</p>`
+                  : matVideos.map(v => {
+                      const isSeen = Boolean(vuMap[v.id]);
+                      return `
+                        <div class="p-4 rounded-2xl bg-violet-50/40 dark:bg-violet-950/20 border border-violet-200/80 dark:border-violet-800/70 flex items-center justify-between gap-3 flex-wrap">
+                          <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-lg bg-violet-600 text-white flex items-center justify-center text-xs">▶</span>
+                            <span class="text-sm font-extrabold">${v.title}</span>
+                          </div>
+                          <div class="flex items-center gap-2">
+                            <a href="${v.url}" target="_blank" rel="noopener noreferrer" data-open-v="${v.id}" class="open-vid-btn px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-violet-200 dark:border-violet-800 text-xs font-extrabold text-violet-900 dark:text-violet-200">
+                              Ouvrir
+                            </a>
+                            <button type="button" data-vu-v="${v.id}" class="toggle-vu-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold border cursor-pointer ${
+                              isSeen
+                                ? "bg-emerald-600 border-emerald-600 text-white"
+                                : "bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                            }">
+                              ${isSeen ? "Vu ✓" : "Non vu"}
+                            </button>
+                          </div>
+                        </div>
+                      `;
+                    }).join("")
+              }
+            </div>
+          </div>
+        </div>
+      `;
+
+      box.querySelectorAll(".vid-mat-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          vHub.selectedMatName = btn.getAttribute("data-pick-vmat");
+          vHub.showAddForm = false;
+          renderActiveView();
+        });
+      });
+
+      document.getElementById("toggleAddVidBtn")?.addEventListener("click", () => {
+        vHub.showAddForm = !vHub.showAddForm;
+        renderActiveView();
+      });
+
+      document.getElementById("addVidForm")?.addEventListener("submit", e => {
+        e.preventDefault();
+        const titleVal = (document.getElementById("vidTitleInp")?.value || "").trim();
+        const urlVal = (document.getElementById("vidUrlInp")?.value || "").trim();
+        if (!titleVal || !urlVal) return;
+
+        if (owner) {
+          vHub.items.unshift({ id: Date.now(), moduleName: selMat, title: titleVal, url: urlVal });
+          showFeedback(`تمت إضافة الفيديو « ${titleVal} ».`);
+        } else {
+          submitPendingContribution({
+            section: "videos",
+            moduleName: selMat,
+            title: titleVal,
+            url: urlVal
+          });
+          showFeedback("تم إرسال الفيديو للمسؤول؛ سيبقى قيد المراجعة حتى يقبله.");
+        }
+        vHub.showAddForm = false;
+        renderActiveView();
+      });
+
+      box.querySelectorAll(".open-vid-btn").forEach(a => {
+        a.addEventListener("click", () => {
+          const vid = Number(a.getAttribute("data-open-v"));
+          vuMap[vid] = true;
+          renderActiveView();
+        });
+      });
+
+      box.querySelectorAll(".toggle-vu-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const vid = Number(btn.getAttribute("data-vu-v"));
+          vuMap[vid] = !Boolean(vuMap[vid]);
+          renderActiveView();
+        });
+      });
+
+      bindPendingModerationEvents(box);
+    }
+
+    function renderNotesView(box) {
+      const owner = isOwnerUser();
+      box.innerHTML = `
+        <div class="space-y-5">
+          <div class="rafiq-panel p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <h2 class="text-2xl font-extrabold">📝 Notes & Annonces</h2>
+                <p class="text-xs text-slate-500 mt-0.5">مرتبطة حصراً بالإشعارات (إعلانات الجامعة، TP، وغيرها).</p>
+              </div>
+              <button id="goNotifsFromNotesBtn" type="button" class="px-3.5 py-2 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 text-xs font-extrabold cursor-pointer">
+                🔔 فتح الإشعارات (${state.notifications.length})
+              </button>
+            </div>
+
+            ${renderPendingModerationBox("notes", "Notes")}
+
+            <form id="addNoteForm" class="p-4 rounded-2xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 space-y-3">
+              <div class="text-xs font-extrabold text-amber-900 dark:text-amber-200">
+                ${owner ? "➕ نشر إعلان جديد (كتابة أو PDF أو صورة)" : "➕ اقتراح إعلان أو نوت (يظهر ويُرسل كإشعار بعد موافقة المسؤول)"}
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input id="noteTitleInp" type="text" required placeholder="عنوان الإعلان..." class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-bold" />
+                <select id="noteCatSel" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-bold">
+                  <option value="Annonce Université">إعلان الجامعة (Université)</option>
+                  <option value="Travaux Pratiques (TP)">الأعمال التطبيقية (TP)</option>
+                  <option value="Examens">الامتحانات</option>
+                  <option value="Autre">إعلان آخر</option>
+                </select>
+              </div>
+              <textarea id="noteBodyInp" rows="2" placeholder="نص الإعلان (اختياري عند إرفاق ملف)..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold"></textarea>
+              <input id="noteFileInp" type="file" accept="application/pdf,image/*" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold cursor-pointer">
+                ${owner ? "نشر وإرسال إشعار" : "إرسال للموافقة"}
+              </button>
+            </form>
+
+            <div class="space-y-3">
+              ${state.notesList.map(n => `
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-2">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-200">
+                      ${n.category}
+                    </span>
+                    <span class="text-[11px] text-slate-500">${n.createdAt}</span>
+                  </div>
+                  <div class="text-sm font-extrabold">${n.title}</div>
+                  ${n.body ? `<p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${n.body}</p>` : ""}
+                  ${
+                    n.fileName
+                      ? `<a href="${n.fileUrl}" target="_blank" download="${n.fileName}" class="inline-block px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-xs font-extrabold">
+                          📎 ${n.fileName}
+                        </a>`
+                      : ""
+                  }
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("goNotifsFromNotesBtn")?.addEventListener("click", () => {
+        state.activeSection = "notifications";
+        renderActiveView();
+      });
+
+      document.getElementById("addNoteForm")?.addEventListener("submit", e => {
+        e.preventDefault();
+        const titleVal = (document.getElementById("noteTitleInp")?.value || "").trim();
+        const catVal = document.getElementById("noteCatSel")?.value || "Annonce Université";
+        const bodyVal = (document.getElementById("noteBodyInp")?.value || "").trim();
+        const file = document.getElementById("noteFileInp")?.files?.[0] || null;
+        if (!titleVal) return;
+
+        const fileName = file ? file.name : "";
+        const fileKind = file ? ((file.type || "").startsWith("image/") ? "image" : "pdf") : "";
+        const fileUrl = file ? URL.createObjectURL(file) : "";
+
+        if (owner) {
+          const newNote = { id: Date.now(), title: titleVal, category: catVal, body: bodyVal, fileName, fileKind, fileUrl, createdAt: "الآن" };
+          state.notesList.unshift(newNote);
+          state.notifications.unshift({
+            id: Date.now() + 1,
+            title: `إعلان جديد (${catVal}): ${titleVal}`,
+            body: bodyVal || (fileName ? `ملف مرفق: ${fileName}` : "إعلان منشور في Notes"),
+            time: "الآن",
+            relatedNoteId: newNote.id
+          });
+          showFeedback("تم نشر الإعلان في Notes وإرساله للإشعارات.");
+        } else {
+          submitPendingContribution({
+            section: "notes",
+            title: titleVal,
+            category: catVal,
+            body: bodyVal,
+            fileName,
+            fileKind,
+            fileUrl
+          });
+          showFeedback("تم إرسال الإعلان للمسؤول؛ لن يظهر ولن يُرسل كإشعار إلا بعد قبوله.");
+        }
+        renderActiveView();
+      });
+
+      bindPendingModerationEvents(box);
+    }
+
+    function renderNotificationsView(box) {
+      const acc = getAccountKey();
+      if (!state.notifReadsByAccount[acc]) state.notifReadsByAccount[acc] = {};
+      const reads = state.notifReadsByAccount[acc];
+
+      box.innerHTML = `
+        <div class="rafiq-panel p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h2 class="text-xl font-extrabold">🔔 Notifications (خاصة بإعلانات Notes فقط)</h2>
+            <button id="markAllReadBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-extrabold cursor-pointer">
+              ✓ تحديد الكل كمقروء
+            </button>
+          </div>
+          <div class="space-y-3">
+            ${state.notifications.map(n => {
+              const isRead = Boolean(reads[n.id]);
+              return `
+                <div class="p-4 rounded-2xl border flex items-center justify-between gap-3 flex-wrap ${
+                  isRead
+                    ? "bg-slate-50/60 dark:bg-slate-800/30 border-slate-200 dark:border-slate-800 opacity-75"
+                    : "bg-amber-50/70 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800"
+                }">
+                  <div>
+                    <div class="text-xs sm:text-sm font-extrabold">${isRead ? "✓" : "🆕"} ${n.title}</div>
+                    <div class="text-xs text-slate-600 dark:text-slate-300 mt-1">${n.body}</div>
+                  </div>
+                  ${
+                    !isRead
+                      ? `<button type="button" data-read-nid="${n.id}" class="read-notif-btn px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-extrabold cursor-pointer">
+                          تحديد كمقروء
+                        </button>`
+                      : `<span class="text-[11px] font-bold text-slate-400">مقروء</span>`
+                  }
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+
+      document.getElementById("markAllReadBtn")?.addEventListener("click", () => {
+        state.notifications.forEach(n => {
+          reads[n.id] = true;
+        });
+        renderActiveView();
+      });
+
+      box.querySelectorAll(".read-notif-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const nid = Number(btn.getAttribute("data-read-nid"));
+          reads[nid] = true;
+          renderActiveView();
+        });
+      });
+    }
+
+    function renderReviserView(box) {
+      const owner = isOwnerUser();
+      const accK = getAccountKey();
+      const modNames = DEFAULT_MODULES.map(m => m.name);
+
+      const pendingCards = state.cards.filter(c => c.status === "pending");
+      const visibleCards = state.reviseModule
+        ? state.cards.filter(
+            c => c.module === state.reviseModule && (c.isPublic || c.ownerAccountKey === accK)
+          )
+        : [];
+      const curCard = visibleCards.length > 0 ? visibleCards[state.reviseIndex % visibleCards.length] : null;
+
+      box.innerHTML = `
+        <div class="rafiq-panel p-5 sm:p-6 space-y-5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h2 class="text-xl font-extrabold">🃏 Réviser — سؤالاً بسؤال</h2>
+            <select id="reviseModSel" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-extrabold">
+              <option value="">-- Choisissez le module --</option>
+              ${modNames.map(m => `<option value="${m}" ${state.reviseModule === m ? "selected" : ""}>${m}</option>`).join("")}
+            </select>
+          </div>
+
+          ${
+            owner && pendingCards.length > 0
+              ? `
+                <div class="p-4 rounded-2xl border-2 border-amber-300 dark:border-amber-700 bg-amber-50/80 dark:bg-amber-950/30 space-y-2.5">
+                  <div class="text-xs sm:text-sm font-extrabold text-amber-950 dark:text-amber-200">
+                    ⏳ بطاقات مقترحة للنشر للجميع (${pendingCards.length}) — قرر إن كانت ستظهر للجميع أم لا
+                  </div>
+                  ${pendingCards.map(pc => `
+                    <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 flex items-center justify-between gap-3 flex-wrap">
+                      <div class="min-w-0">
+                        <div class="text-[11px] font-bold text-amber-700 dark:text-amber-300">${pc.module} · بواسطة ${pc.ownerAccountKey}</div>
+                        <div class="text-xs sm:text-sm font-extrabold truncate">❓ ${pc.question}</div>
+                        <div class="text-xs text-slate-500 truncate">✅ ${pc.answer}</div>
+                      </div>
+                      <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" data-pub-card="${pc.id}" class="pub-card-btn px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
+                          نشر للجميع ✓
+                        </button>
+                        <button type="button" data-hide-card="${pc.id}" class="hide-card-btn px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
+                          عدم النشر ✕
+                        </button>
+                      </div>
+                    </div>
+                  `).join("")}
+                </div>
+              `
+              : ""
+          }
+
+          <details class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 p-4">
+            <summary class="text-xs sm:text-sm font-extrabold cursor-pointer select-none">
+              ➕ إضافة بطاقة مراجعة جديدة (كتابة أو صورة — تظهر في حسابك فوراً وبانتظار الملك للجميع)
+            </summary>
+            <form id="addRevCardForm" class="mt-3 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <select id="revCardModSel" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-bold">
+                  ${modNames.map(m => `<option value="${m}" ${state.reviseModule === m ? "selected" : ""}>${m}</option>`).join("")}
+                </select>
+                <input id="revCardQInp" type="text" placeholder="السؤال (كتابة)..." class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-bold" />
+              </div>
+              <textarea id="revCardAInp" rows="2" placeholder="الإجابة (كتابة)..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold"></textarea>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">
+                حفظ البطاقة
+              </button>
+            </form>
+          </details>
+
+          ${
+            !state.reviseModule
+              ? `<p class="text-xs text-slate-500 py-6 text-center">اختر الموديل أعلاه لبدء المراجعة سؤالاً بسؤال.</p>`
+              : !curCard
+              ? `<p class="text-xs text-slate-500 py-6 text-center">لا توجد بطاقات مضافة لهذا الموديل بعد.</p>`
+              : `
+                <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-4">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <span class="text-xs font-extrabold text-blue-600 dark:text-blue-400">
+                      ${curCard.module} · السؤال ${(state.reviseIndex % visibleCards.length) + 1} من ${visibleCards.length}
+                    </span>
+                    <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                      curCard.isPublic
+                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+                        : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200"
+                    }">
+                      ${curCard.isPublic ? "🌐 للجميع" : "🔒 في حسابك فقط (بانتظار الملك)"}
+                    </span>
+                  </div>
+                  <div class="text-base sm:text-lg font-extrabold">❓ ${curCard.question}</div>
+                  <button id="toggleRevAnsBtn" type="button" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold cursor-pointer">
+                    ${state.reviseShowAnswer ? "إخفاء الإجابة" : "👁️ أريني الإجابة"}
+                  </button>
+                  ${
+                    state.reviseShowAnswer
+                      ? `
+                        <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-800 text-sm font-bold text-emerald-900 dark:text-emerald-200">
+                          ✅ ${curCard.answer}
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
+                          <button type="button" data-rate="1" class="rev-rate-btn py-2 px-3 rounded-xl bg-rose-100 text-rose-900 text-xs font-extrabold cursor-pointer">لم أتذكرها أبداً</button>
+                          <button type="button" data-rate="2" class="rev-rate-btn py-2 px-3 rounded-xl bg-amber-100 text-amber-900 text-xs font-extrabold cursor-pointer">تذكرتها قليلاً</button>
+                          <button type="button" data-rate="4" class="rev-rate-btn py-2 px-3 rounded-xl bg-blue-100 text-blue-900 text-xs font-extrabold cursor-pointer">تذكرتها</button>
+                          <button type="button" data-rate="7" class="rev-rate-btn py-2 px-3 rounded-xl bg-emerald-100 text-emerald-900 text-xs font-extrabold cursor-pointer">تذكرتها جيداً</button>
+                        </div>
+                      `
+                      : ""
+                  }
+                </div>
+              `
+          }
+        </div>
+      `;
+
+      document.getElementById("reviseModSel")?.addEventListener("change", e => {
+        state.reviseModule = e.target.value;
+        state.reviseIndex = 0;
+        state.reviseShowAnswer = false;
+        renderActiveView();
+      });
+
+      document.getElementById("addRevCardForm")?.addEventListener("submit", e => {
+        e.preventDefault();
+        const modVal = document.getElementById("revCardModSel")?.value || state.reviseModule || modNames[0];
+        const qInp = (document.getElementById("revCardQInp")?.value || "").trim();
+        const aInp = (document.getElementById("revCardAInp")?.value || "").trim();
+        if (!qInp || !aInp) return;
+
+        const isPub = owner;
+        state.cards.unshift({
+          id: Date.now() + Math.floor(Math.random() * 1000),
+          module: modVal,
+          question: qInp,
+          answer: aInp,
+          ownerAccountKey: accK,
+          isPublic: isPub,
+          status: isPub ? "approved" : "pending"
+        });
+        state.reviseModule = modVal;
+        state.reviseIndex = 0;
+        state.reviseShowAnswer = false;
+        showFeedback(
+          isPub
+            ? "تمت إضافة البطاقة ونشرها للجميع."
+            : "تمت إضافة البطاقة في حسابك فوراً؛ وستظهر للجميع بعد قرار الملك."
+        );
+        renderActiveView();
+      });
+
+      box.querySelectorAll(".pub-card-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (!owner) return;
+          const cid = Number(btn.getAttribute("data-pub-card"));
+          const target = state.cards.find(c => c.id === cid);
+          if (target) {
+            target.isPublic = true;
+            target.status = "approved";
+            showFeedback("تم نشر البطاقة للجميع.");
+            renderActiveView();
+          }
+        });
+      });
+
+      box.querySelectorAll(".hide-card-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (!owner) return;
+          const cid = Number(btn.getAttribute("data-hide-card"));
+          const target = state.cards.find(c => c.id === cid);
+          if (target) {
+            target.isPublic = false;
+            target.status = "rejected_public";
+            showFeedback("تم إبقاء البطاقة في حساب صاحبها فقط دون نشرها للجميع.", true);
+            renderActiveView();
+          }
+        });
+      });
+
+      document.getElementById("toggleRevAnsBtn")?.addEventListener("click", () => {
+        state.reviseShowAnswer = !state.reviseShowAnswer;
+        renderActiveView();
+      });
+
+      box.querySelectorAll(".rev-rate-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.reviseIndex += 1;
+          state.reviseShowAnswer = false;
+          renderActiveView();
+        });
+      });
+    }
+
+    function renderSearchView(box) {
+      box.innerHTML = `
+        <div class="rafiq-panel p-5 sm:p-6 space-y-4">
+          <h2 class="text-xl font-extrabold">🔍 البحث الشامل في الدروس والملخصات والفيديوهات</h2>
+          <input id="globalSearchInp" type="text" placeholder="اكتب كلمة للبحث (مثل Excel, Électronique, TP)..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-4 py-2.5 text-sm font-bold" />
+          <div id="globalSearchResults" class="space-y-2 text-xs"></div>
+        </div>
+      `;
+
+      const inp = document.getElementById("globalSearchInp");
+      const resBox = document.getElementById("globalSearchResults");
+      inp?.addEventListener("input", () => {
+        const q = inp.value.trim().toLowerCase();
+        if (!q) {
+          resBox.innerHTML = "";
+          return;
+        }
+        const out = [];
+        state.coursHub.materials.forEach(m => {
+          ["cours", "tds", "examens"].forEach(cat => {
+            (m.files[cat] || []).forEach(f => {
+              if (f.name.toLowerCase().includes(q) || m.name.toLowerCase().includes(q)) {
+                out.push(`📖 <b>Cours (${m.name})</b>: ${f.name}`);
+              }
+            });
+          });
+        });
+        state.videosHub.items.forEach(v => {
+          if (v.title.toLowerCase().includes(q) || v.moduleName.toLowerCase().includes(q)) {
+            out.push(`🎬 <b>Vidéo (${v.moduleName})</b>: ${v.title}`);
+          }
+        });
+        state.notesList.forEach(n => {
+          if (n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q)) {
+            out.push(`📝 <b>Note</b>: ${n.title}`);
+          }
+        });
+        resBox.innerHTML = out.length
+          ? out.map(line => `<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">${line}</div>`).join("")
+          : `<p class="text-slate-500">لا توجد نتائج مطابقة.</p>`;
+      });
+    }
+
+    function renderLoginView(box) {
+      if (state.currentUser.loggedIn) {
+        box.innerHTML = `
+          <div class="rafiq-panel p-6 max-w-lg mx-auto space-y-4">
+            <h2 class="text-xl font-extrabold">👤 الحساب النشط</h2>
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-1">
+              <div class="text-sm font-extrabold">${state.currentUser.fullName}</div>
+              <div class="text-xs text-slate-500">${state.currentUser.email}</div>
+              <div class="text-xs font-bold pt-1 ${isOwnerUser() ? "text-amber-600" : "text-blue-600"}">
+                ${isOwnerUser() ? "👑 مالك التطبيق (قبول أو رفض الإضافات المقترحة)" : "👤 حساب طالب (يقترح الإضافات وتظهر بعد قبول المالك)"}
+              </div>
+            </div>
+            <button id="logoutBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold cursor-pointer">
+              تسجيل الخروج
+            </button>
+          </div>
+        `;
+        document.getElementById("logoutBtn")?.addEventListener("click", () => {
+          state.currentUser = { loggedIn: false, fullName: "Visiteur S5", email: "" };
+          showFeedback("تم تسجيل الخروج.", true);
+          renderActiveView();
+        });
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="rafiq-panel p-6 max-w-md mx-auto space-y-4">
+          <h2 class="text-xl font-extrabold">🔐 تسجيل الدخول إلى Rafiq · S5</h2>
+          <form id="loginForm" class="space-y-3">
+            <div>
+              <label class="block text-xs font-extrabold mb-1">1. البريد الإلكتروني (Email)</label>
+              <input id="loginEmailInp" type="email" required placeholder="hassanarhassanar4@gmail.com" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3.5 py-2.5 text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold mb-1">2. كلمة السر (Mot de passe)</label>
+              <input id="loginPwInp" type="password" required placeholder="••••••••" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3.5 py-2.5 text-sm font-semibold" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-extrabold cursor-pointer">
+              دخول
+            </button>
+          </form>
+          <p class="text-[11px] text-slate-500">
+            للتجربة السريعة: البريد <b>hassanarhassanar4@gmail.com</b> أو <b>ami.s5@rafiq.edu</b> (كلمة السر: <b>123</b>).
+          </p>
+        </div>
+      `;
+
+      document.getElementById("loginForm")?.addEventListener("submit", e => {
+        e.preventDefault();
+        const em = (document.getElementById("loginEmailInp")?.value || "").trim().toLowerCase();
+        const pw = (document.getElementById("loginPwInp")?.value || "").trim();
+        const found = state.registeredUsers.find(u => u.email.toLowerCase() === em && u.password === pw);
+        if (found) {
+          state.currentUser = { loggedIn: true, fullName: found.fullName, email: found.email };
+          state.activeSection = "planning";
+          showFeedback(`مرحباً بك ${found.fullName}!`);
+          renderActiveView();
+        } else {
+          showFeedback("البريد الإلكتروني أو كلمة السر غير صحيحة.", true);
+        }
+      });
+    }
+
+    document.querySelectorAll(".sec-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.activeSection = btn.getAttribute("data-sec");
+        renderActiveView();
+      });
+    });
+
+    document.querySelectorAll(".top-action-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.activeSection = btn.getAttribute("data-nav");
+        renderActiveView();
+      });
+    });
+
+    document.getElementById("demoOwnerBtn").addEventListener("click", () => {
+      state.currentUser = { loggedIn: true, fullName: "Hassan", email: OWNER_EMAIL };
+      showFeedback("تم التفعيل بحساب الملك.");
+      renderActiveView();
+    });
+
+    document.getElementById("demoFriendBtn").addEventListener("click", () => {
+      state.currentUser = { loggedIn: true, fullName: "Étudiant S5", email: "ami.s5@rafiq.edu" };
+      showFeedback("تم التفعيل كحساب الطالب.", true);
+      renderActiveView();
+    });
+
+    document.getElementById("simulateNextDayBtn").addEventListener("click", () => {
+      autoRecalculateForNewDay(true);
+      renderActiveView();
+    });
+
+    document.getElementById("themeToggleBtn").addEventListener("click", () => {
+      document.documentElement.classList.toggle("dark");
+    });
+
+    autoRecalculateForNewDay(false);
+    renderActiveView();
+  </script>
+</body>
+</html>
