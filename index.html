@@ -135,6 +135,14 @@
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
       : null;
 
+    // الاختيارات الأربعة للتكرار المتباعد
+    const REVISE_CHOICES = [
+      { key: "forgot_never", label: "لم أتذكرها أبداً", days: 0, badge: "اليوم (0j)", btnClass: "bg-rose-600 hover:bg-rose-700 text-white" },
+      { key: "very_hard", label: "صعبة جداً", days: 1, badge: "بعد يوم واحد (1j)", btnClass: "bg-amber-600 hover:bg-amber-700 text-white" },
+      { key: "remembered_little", label: "تذكرتها قليلاً", days: 2, badge: "بعد يومين (2j)", btnClass: "bg-sky-600 hover:bg-sky-700 text-white" },
+      { key: "remembered_well", label: "تذكرتها جيداً", days: 4, badge: "بعد 4 أيام (4j)", btnClass: "bg-emerald-600 hover:bg-emerald-700 text-white" }
+    ];
+
     // الموديلات السبعة المعتمدة فقط
     const DEFAULT_MODULES = [
       { code: "ELEC_ANA", name: "Électronique analogique", short: "Élec. Analog.", hours: 20, days: 22, rythme: 2.0, difficult: true },
@@ -145,6 +153,21 @@
       { code: "PHYS_MAT", name: "Physique des matériaux", short: "Phys. Matériaux", hours: 15, days: 18, rythme: 1.5, difficult: false },
       { code: "ANG", name: "Anglais", short: "Anglais", hours: 12, days: 16, rythme: 1.0, difficult: false }
     ];
+
+    function getTodayDateKey() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function addDaysToDateKey(dateKey, daysToAdd) {
+      const base = new Date(`${dateKey}T00:00:00Z`);
+      if (Number.isNaN(base.getTime())) {
+        const now = new Date();
+        now.setUTCDate(now.getUTCDate() + Number(daysToAdd || 0));
+        return now.toISOString().slice(0, 10);
+      }
+      base.setUTCDate(base.getUTCDate() + Number(daysToAdd || 0));
+      return base.toISOString().slice(0, 10);
+    }
 
     function createDefaultPlanningState(ownerKey = "guest") {
       const modules = {};
@@ -159,7 +182,7 @@
       return {
         ownerAccountKey: ownerKey,
         dayOffset: 0,
-        lastPlanDateKey: new Date().toISOString().slice(0, 10),
+        lastPlanDateKey: getTodayDateKey(),
         rattrapageCodes: [],
         completedToday: {},
         modules
@@ -167,6 +190,7 @@
     }
 
     function createDefaultReviseState(ownerKey = "guest") {
+      const todayKey = getTodayDateKey();
       return {
         ownerAccountKey: ownerKey,
         cards: [
@@ -174,26 +198,41 @@
             id: 701,
             module: "Électronique analogique",
             question: "ما هو مبدأ عمل مكبر العمليات المثالي (Amplificateur Opérationnel Idéal)؟",
-            answer: "يمتلك كسباً تفاضلياً لانهائياً، وممانعة دخل لانهائية، وممانعة خرج معدومة مع فرض تياري دخل يساويان الصفر في نظام التغذية السالبة الخطي."
+            answer: "يمتلك كسباً تفاضلياً لانهائياً، وممانعة دخل لانهائية، وممانعة خرج معدومة مع فرض تياري دخل يساويان الصفر في نظام التغذية السالبة الخطي.",
+            nextReviewDate: todayKey,
+            intervalDays: 0,
+            lastRatingKey: ""
           },
           {
             id: 702,
             module: "Physique statistique",
             question: "ما هي علاقة بولتزمان للإنتروبيا (Entropie de Boltzmann)؟",
-            answer: "S = k_B · ln(Ω) حيث Ω هو عدد الحالات المجهرية المتاحة للنظام."
+            answer: "S = k_B · ln(Ω) حيث Ω هو عدد الحالات المجهرية المتاحة للنظام.",
+            nextReviewDate: todayKey,
+            intervalDays: 0,
+            lastRatingKey: ""
           },
           {
             id: 703,
             module: "Excel avancé",
             question: "كيف نكتب صيغة شرطية متداخلة في Excel؟",
-            answer: "=SI(A1>=10; \"Validé\"; \"Rattrapage\")"
+            answer: "=SI(A1>=10; \"Validé\"; \"Rattrapage\")",
+            nextReviewDate: todayKey,
+            intervalDays: 0,
+            lastRatingKey: ""
           }
         ],
-        readCardIds: {},
+        onlyDueToday: true,
         reviseModule: "",
         reviseIndex: 0,
         reviseShowAnswer: false
       };
+    }
+
+    function isCardDueToday(card) {
+      const todayKey = getTodayDateKey();
+      const dueKey = card && card.nextReviewDate ? String(card.nextReviewDate).slice(0, 10) : todayKey;
+      return dueKey <= todayKey;
     }
 
     const state = {
@@ -424,14 +463,24 @@
 
     function sanitizeReviseForAccount(rawRev, accKey) {
       const defRev = createDefaultReviseState(accKey);
+      const todayKey = getTodayDateKey();
       if (!rawRev || typeof rawRev !== "object") return defRev;
       if (rawRev.ownerAccountKey && rawRev.ownerAccountKey !== accKey) return defRev;
+
+      const rawCards = Array.isArray(rawRev.cards) ? rawRev.cards : defRev.cards;
+      const normalizedCards = rawCards.map(c => ({
+        ...c,
+        nextReviewDate: c && c.nextReviewDate ? String(c.nextReviewDate).slice(0, 10) : todayKey,
+        intervalDays: Number.isFinite(Number(c && c.intervalDays)) ? Number(c.intervalDays) : 0,
+        lastRatingKey: (c && c.lastRatingKey) || ""
+      }));
+
       return {
         ...defRev,
         ...rawRev,
         ownerAccountKey: accKey,
-        cards: Array.isArray(rawRev.cards) ? [...rawRev.cards] : [...defRev.cards],
-        readCardIds: { ...(rawRev.readCardIds || {}) }
+        cards: normalizedCards,
+        onlyDueToday: typeof rawRev.onlyDueToday === "boolean" ? rawRev.onlyDueToday : true
       };
     }
 
@@ -635,7 +684,7 @@
     }
 
     async function autoRecalculateForNewDay(forceAdvance = false) {
-      const realToday = new Date().toISOString().slice(0, 10);
+      const realToday = getTodayDateKey();
       if (!forceAdvance && state.personalPlanning.lastPlanDateKey === realToday) return;
 
       const prevSched = buildFullSchedule();
@@ -832,10 +881,11 @@
       badge.textContent = String(unread);
       badge.classList.toggle("hidden", unread === 0);
 
-      const cardsCount = (state.personalRevise && Array.isArray(state.personalRevise.cards))
-        ? state.personalRevise.cards.length
-        : 0;
-      document.getElementById("reviseCountLabel").textContent = `Réviser (${cardsCount})`;
+      const cards = (state.personalRevise && Array.isArray(state.personalRevise.cards))
+        ? state.personalRevise.cards
+        : [];
+      const dueCount = cards.filter(isCardDueToday).length;
+      document.getElementById("reviseCountLabel").textContent = `Réviser (${dueCount})`;
 
       document.querySelectorAll(".sec-tab").forEach(tab => {
         const isAct = tab.getAttribute("data-sec") === state.activeSection;
@@ -1682,27 +1732,38 @@
       const owner = isOwnerUser();
       const rev = sanitizeReviseForAccount(state.personalRevise, accKey);
       state.personalRevise = rev;
-      const cards = Array.isArray(rev.cards) ? rev.cards : [];
-      const readMap = rev.readCardIds || {};
+      const allCards = Array.isArray(rev.cards) ? rev.cards : [];
       const modulesList = ["", ...DEFAULT_MODULES.map(m => m.name)];
-      const filtered = rev.reviseModule
-        ? cards.filter(c => c.module === rev.reviseModule)
-        : cards;
+      const onlyDue = rev.onlyDueToday !== false;
+
+      const filtered = allCards.filter(c => {
+        const modMatch = !rev.reviseModule || c.module === rev.reviseModule;
+        const dueMatch = !onlyDue || isCardDueToday(c);
+        return modMatch && dueMatch;
+      });
 
       if (rev.reviseIndex >= filtered.length) rev.reviseIndex = 0;
       const currentCard = filtered[rev.reviseIndex] || null;
-      const isCurrentRead = currentCard ? Boolean(readMap[currentCard.id]) : false;
 
       box.innerHTML = `
         <div class="rafiq-panel p-5 sm:p-6 space-y-5">
           <div class="flex items-center justify-between gap-3 flex-wrap border-b border-slate-100 dark:border-slate-800 pb-4">
             <div>
-              <h2 class="text-xl font-extrabold">🃏 Réviser (الخاص بك وحدك)</h2>
-              <p class="text-xs text-slate-500 mt-0.5">بطاقاتك وحالة قراءتك خاصة بك فقط؛ قراءتك لا تظهر لأي شخص آخر.</p>
+              <h2 class="text-xl font-extrabold">🃏 Réviser — تكرار متباعد خاص بك</h2>
+              <p class="text-xs text-slate-500 mt-0.5">اختياراتك الأربعة تحدد متى تعود البطاقة لك أنت فقط (${allCards.filter(isCardDueToday).length} مستحقة اليوم من أصل ${allCards.length}).</p>
             </div>
-            <select id="reviseModSelect" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-extrabold">
-              ${modulesList.map(m => `<option value="${m}" ${m === rev.reviseModule ? "selected" : ""}>${m || "Toutes les matières"}</option>`).join("")}
-            </select>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button id="toggleDueModeBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
+                onlyDue
+                  ? "bg-blue-600 text-white"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+              }">
+                ${onlyDue ? "مستحقة اليوم فقط" : "عرض كل البطاقات"}
+              </button>
+              <select id="reviseModSelect" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-extrabold">
+                ${modulesList.map(m => `<option value="${m}" ${m === rev.reviseModule ? "selected" : ""}>${m || "Toutes les matières"}</option>`).join("")}
+              </select>
+            </div>
           </div>
 
           ${currentCard ? `
@@ -1711,42 +1772,67 @@
                 <span class="inline-block px-3 py-1 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200 text-xs font-extrabold">
                   ${currentCard.module} · بطاقة ${rev.reviseIndex + 1} / ${filtered.length}
                 </span>
-                <span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold ${
-                  isCurrentRead
-                    ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
-                    : "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
-                }">
-                  ${isCurrentRead ? "✓ مقروءة لديك" : "غير مقروءة لديك"}
+                <span class="inline-block px-3 py-1 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-extrabold">
+                  الموعد القادم: ${currentCard.nextReviewDate || getTodayDateKey()}
                 </span>
               </div>
+
               <h3 class="text-base sm:text-lg font-extrabold">${currentCard.question}</h3>
+
               ${rev.reviseShowAnswer ? `
                 <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-sm font-bold text-emerald-900 dark:text-emerald-200">
                   ${currentCard.answer}
                 </div>
-              ` : ""}
-              <div class="flex items-center justify-center gap-2.5 flex-wrap pt-2">
-                <button id="toggleAnsBtn" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">
-                  ${rev.reviseShowAnswer ? "إخفاء الجواب" : "إظهار الجواب"}
-                </button>
-                <button id="toggleReadCardBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
-                  ${isCurrentRead ? "إلغاء علامة المقروء" : "تحديد كمقروءة لي"}
-                </button>
+
+                <div class="pt-2 space-y-2">
+                  <div class="text-xs font-extrabold text-slate-600 dark:text-slate-300">
+                    اختر تقييمك لتحديد موعد إعادة البطاقة بالتكرار المتباعد:
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    ${REVISE_CHOICES.map(ch => `
+                      <button type="button" data-sr-choice="${ch.key}" class="sr-choice-btn p-3 rounded-xl font-extrabold text-xs cursor-pointer transition flex flex-col items-center gap-1 ${ch.btnClass}">
+                        <span>${ch.label}</span>
+                        <span class="text-[10px] opacity-90">${ch.badge}</span>
+                      </button>
+                    `).join("")}
+                  </div>
+                </div>
+              ` : `
+                <div class="pt-2">
+                  <button id="toggleAnsBtn" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer">
+                    إظهار الجواب وتقييم التذكر
+                  </button>
+                </div>
+              `}
+
+              <div class="flex items-center justify-center gap-2.5 flex-wrap pt-2 border-t border-slate-200 dark:border-slate-700">
+                ${rev.reviseShowAnswer ? `
+                  <button id="hideAnsBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-extrabold cursor-pointer">
+                    إخفاء الجواب
+                  </button>
+                ` : ""}
                 ${owner ? `
-                  <button id="deleteCurrentCardBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
+                  <button id="deleteCurrentCardBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
                     حذف البطاقة 🗑️
                   </button>
                 ` : ""}
-                <button id="prevCardBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-extrabold cursor-pointer">
+                <button id="prevCardBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-extrabold cursor-pointer">
                   السابقة
                 </button>
-                <button id="nextCardBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-extrabold cursor-pointer">
+                <button id="nextCardBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-extrabold cursor-pointer">
                   التالية
                 </button>
               </div>
             </div>
           ` : `
-            <div class="p-6 text-center text-xs font-bold text-slate-500">لا توجد بطاقات في هذه المادة.</div>
+            <div class="p-6 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 space-y-3">
+              <div class="text-sm font-extrabold text-emerald-700 dark:text-emerald-300">
+                🎉 لا توجد بطاقات مستحقة اليوم في هذا الفلتر!
+              </div>
+              <button id="showAllCardsNowBtn" type="button" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold cursor-pointer">
+                عرض كل البطاقات للمراجعة الحرة
+              </button>
+            </div>
           `}
 
           <form id="addCardForm" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-3">
@@ -1765,6 +1851,24 @@
         </div>
       `;
 
+      box.querySelector("#toggleDueModeBtn")?.addEventListener("click", async () => {
+        state.personalRevise.ownerAccountKey = accKey;
+        state.personalRevise.onlyDueToday = !onlyDue;
+        state.personalRevise.reviseIndex = 0;
+        state.personalRevise.reviseShowAnswer = false;
+        await persistPersonalData();
+        renderActiveView();
+      });
+
+      box.querySelector("#showAllCardsNowBtn")?.addEventListener("click", async () => {
+        state.personalRevise.ownerAccountKey = accKey;
+        state.personalRevise.onlyDueToday = false;
+        state.personalRevise.reviseIndex = 0;
+        state.personalRevise.reviseShowAnswer = false;
+        await persistPersonalData();
+        renderActiveView();
+      });
+
       box.querySelector("#reviseModSelect")?.addEventListener("change", async e => {
         state.personalRevise.ownerAccountKey = accKey;
         state.personalRevise.reviseModule = e.target.value;
@@ -1776,29 +1880,55 @@
 
       box.querySelector("#toggleAnsBtn")?.addEventListener("click", async () => {
         state.personalRevise.ownerAccountKey = accKey;
-        state.personalRevise.reviseShowAnswer = !state.personalRevise.reviseShowAnswer;
-        if (currentCard && state.personalRevise.reviseShowAnswer) {
-          if (!state.personalRevise.readCardIds) state.personalRevise.readCardIds = {};
-          state.personalRevise.readCardIds[currentCard.id] = true;
-        }
+        state.personalRevise.reviseShowAnswer = true;
         await persistPersonalData();
         renderActiveView();
       });
 
-      box.querySelector("#toggleReadCardBtn")?.addEventListener("click", async () => {
-        if (!currentCard) return;
+      box.querySelector("#hideAnsBtn")?.addEventListener("click", async () => {
         state.personalRevise.ownerAccountKey = accKey;
-        if (!state.personalRevise.readCardIds) state.personalRevise.readCardIds = {};
-        state.personalRevise.readCardIds[currentCard.id] = !state.personalRevise.readCardIds[currentCard.id];
+        state.personalRevise.reviseShowAnswer = false;
         await persistPersonalData();
         renderActiveView();
+      });
+
+      box.querySelectorAll(".sr-choice-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (!currentCard) return;
+          const choiceKey = btn.getAttribute("data-sr-choice");
+          const choice = REVISE_CHOICES.find(c => c.key === choiceKey);
+          if (!choice) return;
+
+          const todayKey = getTodayDateKey();
+          const nextDate = addDaysToDateKey(todayKey, choice.days);
+          state.personalRevise.ownerAccountKey = accKey;
+          state.personalRevise.cards = state.personalRevise.cards.map(c =>
+            c.id === currentCard.id
+              ? {
+                  ...c,
+                  lastRatingKey: choice.key,
+                  intervalDays: choice.days,
+                  nextReviewDate: nextDate
+                }
+              : c
+          );
+          state.personalRevise.reviseShowAnswer = false;
+          if (onlyDue && choice.days > 0) {
+            state.personalRevise.reviseIndex = 0;
+          } else {
+            state.personalRevise.reviseIndex = (state.personalRevise.reviseIndex + 1) % Math.max(1, filtered.length);
+          }
+
+          await persistPersonalData();
+          showFeedback(`تم تحديد "${choice.label}" — موعد المراجعة القادمة: ${nextDate}`);
+          renderActiveView();
+        });
       });
 
       box.querySelector("#deleteCurrentCardBtn")?.addEventListener("click", async () => {
         if (!owner || !currentCard) return;
         state.personalRevise.ownerAccountKey = accKey;
         state.personalRevise.cards = state.personalRevise.cards.filter(c => c.id !== currentCard.id);
-        if (state.personalRevise.readCardIds) delete state.personalRevise.readCardIds[currentCard.id];
         state.personalRevise.reviseIndex = 0;
         state.personalRevise.reviseShowAnswer = false;
         await persistPersonalData();
@@ -1833,12 +1963,16 @@
           showFeedback("يرجى إدخال السؤال والجواب.", true);
           return;
         }
+        const todayKey = getTodayDateKey();
         state.personalRevise.ownerAccountKey = accKey;
         state.personalRevise.cards.push({
           id: Date.now(),
           module: mod,
           question: q,
-          answer: a
+          answer: a,
+          nextReviewDate: todayKey,
+          intervalDays: 0,
+          lastRatingKey: ""
         });
         await persistPersonalData();
         showFeedback("تمت إضافة البطاقة إلى قائمة الريفيزي الخاصة بك.");
