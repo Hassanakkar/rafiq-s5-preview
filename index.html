@@ -1795,16 +1795,19 @@
             </div>
             <div class="flex items-center gap-2 flex-wrap">
               ${owner && selectedMat && selectedMat.isCustom ? `<button id="deleteSelectedMatBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">🗑️ ${isAr ? "حذف المادة" : "Supprimer le module"}</button>` : ""}
-              <button id="toggleAddMatBtn" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">+ ${isAr ? "إضافة مادة" : "Ajouter un module"}</button>
+              ${owner ? `<button id="toggleAddMatBtn" type="button" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">+ ${isAr ? "إضافة مادة" : "Ajouter un module"}</button>` : ""}
             </div>
           </div>
 
-          ${state.coursHub.showAddMatForm ? `
+          ${owner && state.coursHub.showAddMatForm ? `
             <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center gap-2.5 flex-wrap">
               <input id="newMatNameInput" type="text" placeholder="${isAr ? "اسم المادة الجديدة..." : "Nom du module..."}" class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
               <button id="saveNewMatBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">${isAr ? "حفظ" : "Enregistrer"}</button>
             </div>
           ` : ""}
+```[cite: 8]
+
+
 
           <div class="flex items-center gap-2 flex-wrap">
             ${mats.map(m => `
@@ -1856,24 +1859,42 @@
       `;
 
       bindPendingModerationEvents(box);
-      box.querySelector("#toggleAddMatBtn")?.addEventListener("click", () => { state.coursHub.showAddMatForm = !state.coursHub.showAddMatForm; renderActiveView(); });
+            box.querySelector("#toggleAddMatBtn")?.addEventListener("click", () => {
+        if (!owner) return;
+        state.coursHub.showAddMatForm = !state.coursHub.showAddMatForm;
+        renderActiveView();
+      });
       box.querySelector("#deleteSelectedMatBtn")?.addEventListener("click", async () => {
         if (!owner || !selectedMat || !selectedMat.isCustom) return;
+        const removedName = selectedMat.name;
         state.coursHub.materials = state.coursHub.materials.filter(m => m.id !== selectedMat.id);
         state.coursHub.selectedMaterialId = state.coursHub.materials[0]?.id || "";
+        if (Array.isArray(state.resumesHub.materials)) {
+          state.resumesHub.materials = state.resumesHub.materials.filter(name => name !== removedName);
+        }
+        if (Array.isArray(state.videosHub.materials)) {
+          state.videosHub.materials = state.videosHub.materials.filter(name => name !== removedName);
+        }
         await persistSharedState();
         renderActiveView();
       });
       box.querySelector("#saveNewMatBtn")?.addEventListener("click", async () => {
+        if (!owner) return;
         const val = (box.querySelector("#newMatNameInput")?.value || "").trim();
         if (!val) return;
+        await loadSharedState();
         const newMat = { id: "mat_" + Date.now(), name: val, isCustom: true, files: { cours: [], tds: [], examens: [] } };
         state.coursHub.materials.push(newMat);
         state.coursHub.selectedMaterialId = newMat.id;
         state.coursHub.showAddMatForm = false;
+        if (!Array.isArray(state.resumesHub.materials)) state.resumesHub.materials = [];
+        if (!state.resumesHub.materials.includes(val)) state.resumesHub.materials.push(val);
+        if (!Array.isArray(state.videosHub.materials)) state.videosHub.materials = [];
+        if (!state.videosHub.materials.includes(val)) state.videosHub.materials.push(val);
         await persistSharedState();
         renderActiveView();
       });
+
       box.querySelectorAll(".mat-pill-btn").forEach(btn => btn.addEventListener("click", () => { state.coursHub.selectedMaterialId = btn.getAttribute("data-mat-id"); renderActiveView(); }));
       box.querySelectorAll(".cat-tab-btn").forEach(btn => btn.addEventListener("click", () => { state.coursHub.activeCategory = btn.getAttribute("data-cat-tab"); renderActiveView(); }));
       box.querySelectorAll(".del-cours-file-btn").forEach(btn => {
