@@ -229,6 +229,7 @@
 
     const state = {
       lang: getSavedLanguage(),
+      activeUploads: [],
       activeSection: "none",
       currentUser: { loggedIn: false, fullName: "Visiteur S5", email: "" },
       personalPlanning: createDefaultPlanningState("guest"),
@@ -359,6 +360,51 @@
       clearTimeout(window.__toastTimer);
       window.__toastTimer = setTimeout(() => banner.classList.add("hidden"), 3800);
     }
+    function renderGlobalUploadsBanner() {
+      const isAr = state.lang === "ar";
+      let host = document.getElementById("globalUploadsBanner");
+      if (!host) {
+        host = document.createElement("div");
+        host.id = "globalUploadsBanner";
+        host.className = "max-w-6xl mx-auto px-4 space-y-2";
+        const mainEl = document.getElementById("mainContentContainer");
+        if (mainEl && mainEl.parentNode) {
+          mainEl.parentNode.insertBefore(host, mainEl);
+        }
+      }
+
+      const list = Array.isArray(state.activeUploads) ? state.activeUploads : [];
+      if (!list.length) {
+        host.innerHTML = "";
+        return;
+      }
+
+      host.innerHTML = list.map(up => {
+        const colorClass = up.status === "error"
+          ? "bg-rose-600"
+          : up.status === "done"
+            ? "bg-emerald-600"
+            : "bg-blue-600";
+        const statusText = up.status === "error"
+          ? (isAr ? `فشل: ${up.error || ""}` : `Erreur : ${up.error || ""}`)
+          : up.status === "done"
+            ? (isAr ? "اكتمل الرفع ✓" : "Terminé ✓")
+            : `${up.pct}%`;
+
+        return `
+          <div class="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-xs">
+            <div class="flex items-center justify-between gap-2 font-bold mb-1.5">
+              <span class="truncate">⬆️ ${up.label}</span>
+              <span class="shrink-0">${statusText}</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div class="h-full ${colorClass} transition-all duration-150" style="width:${up.pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
 
     function getSharedPayload() {
       return {
@@ -987,6 +1033,8 @@
 
     function renderActiveView() {
       updateHeader();
+      renderGlobalUploadsBanner();
+
       const box = document.getElementById("mainContentContainer");
       const sec = state.activeSection;
       if (sec === "none") { box.innerHTML = ""; return; }
@@ -1474,34 +1522,49 @@
           ? fileList.map(fileObj => ({ fileObj, fallbackName: fileObj.name }))
           : [{ fileObj: null, fallbackName: customName }];
 
-        if (progressBox) {
-          progressBox.innerHTML = itemsToProcess.map((entry, idx) => `
-            <div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
-              <div class="flex justify-between font-bold mb-1">
-                <span class="truncate">${entry.fallbackName}</span>
-                <span id="coursUpPct_${idx}">0%</span>
-              </div>
-              <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-                <div id="coursUpBar_${idx}" class="h-full bg-blue-600 transition-all duration-150" style="width:0%"></div>
-              </div>
-            </div>
-          `).join("");
+                if (progressBox) {
+          progressBox.innerHTML = "";
         }
 
         try {
           await loadSharedState();
           const freshMat = state.coursHub.materials.find(m => m.id === selectedMat.id) || selectedMat;
 
+          const createdJobs = itemsToProcess.map((entry, idx) => {
+            const job = {
+              id: Date.now() + idx + Math.random(),
+              label: `${displayModName(freshMat.name)} · ${entry.fallbackName}`,
+              pct: 0,
+              status: "uploading",
+              error: ""
+            };
+            state.activeUploads.push(job);
+            return { entry, job };
+          });
+          renderGlobalUploadsBanner();
+
           const uploadResults = await Promise.all(
-            itemsToProcess.map((entry, idx) =>
-              uploadFileWithProgress(entry.fileObj, entry.fallbackName, pct => {
-                const pctEl = formEl.querySelector(`#coursUpPct_${idx}`);
-                const barEl = formEl.querySelector(`#coursUpBar_${idx}`);
-                if (pctEl) pctEl.textContent = `${pct}%`;
-                if (barEl) barEl.style.width = `${pct}%`;
-              })
-            )
+            createdJobs.map(async ({ entry, job }) => {
+              const res = await uploadFileWithProgress(entry.fileObj, entry.fallbackName, pct => {
+                job.pct = pct;
+                renderGlobalUploadsBanner();
+              });
+              if (res.ok) {
+                job.pct = 100;
+                job.status = "done";
+              } else {
+                job.status = "error";
+                job.error = res.error;
+              }
+              renderGlobalUploadsBanner();
+              setTimeout(() => {
+                state.activeUploads = state.activeUploads.filter(u => u.id !== job.id);
+                renderGlobalUploadsBanner();
+              }, 2500);
+              return res;
+            })
           );
+
 
           let successCount = 0;
           const failedNames = [];
