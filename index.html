@@ -515,25 +515,42 @@
       });
     }
 
-    async function uploadFileToCloudOrFallback(fileObj, fallbackName) {
+        async function uploadFileToCloudOrFallback(fileObj, fallbackName) {
       if (!fileObj) {
         const cleanName = fallbackName || "document.pdf";
         const ext = cleanName.includes(".") ? cleanName.split(".").pop().toLowerCase() : "pdf";
-        return { fileName: cleanName, fileKind: ext, fileUrl: "#" };
+        return { ok: true, fileName: cleanName, fileKind: ext, fileUrl: "#" };
       }
       const ext = fileObj.name.includes(".") ? fileObj.name.split(".").pop().toLowerCase() : "pdf";
       if (!sbClient) {
-        return { fileName: fileObj.name, fileKind: ext, fileUrl: "#" };
+        return { ok: false, error: "Supabase غير متصل", fileName: fileObj.name, fileKind: ext, fileUrl: "#" };
       }
-      const safeName = fileObj.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const path = `uploads/${Date.now()}_${Math.floor(Math.random() * 10000)}_${safeName}`;
-      const { error } = await sbClient.storage.from(STORAGE_BUCKET).upload(path, fileObj, { upsert: false });
-      if (!error) {
-        const { data: pub } = sbClient.storage.from(STORAGE_BUCKET).getPublicUrl(path);
-        return { fileName: fileObj.name, fileKind: ext, fileUrl: (pub && pub.publicUrl) || "#" };
+
+      // توليد اسم آمن تماماً بالإنجليزية والأرقام لتجنب رفض Supabase Storage للأسماء العربية أو الرموز
+      const uniqueId = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const path = `uploads/${uniqueId}.${ext}`;
+
+      const { error } = await sbClient.storage
+        .from(STORAGE_BUCKET)
+        .upload(path, fileObj, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: fileObj.type || "application/octet-stream"
+        });
+
+      if (error) {
+        return { ok: false, error: error.message, fileName: fileObj.name, fileKind: ext, fileUrl: "#" };
       }
-      return { fileName: fileObj.name, fileKind: ext, fileUrl: "#" };
+
+      const { data: pub } = sbClient.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+      const publicUrl = pub && pub.publicUrl ? pub.publicUrl : "";
+      if (!publicUrl) {
+        return { ok: false, error: "تعذر توليد رابط الملف العام", fileName: fileObj.name, fileKind: ext, fileUrl: "#" };
+      }
+
+      return { ok: true, fileName: fileObj.name, fileKind: ext, fileUrl: publicUrl };
     }
+
 
     function getModuleDifficulty(mod) {
       const d = Number(mod && mod.difficulty);
@@ -1410,8 +1427,10 @@
           renderActiveView();
         });
       });
-     box.querySelector("#addCoursFileForm")?.addEventListener("submit", async e => {
+           box.querySelector("#addCoursFileForm")?.addEventListener("submit", async e => {
         e.preventDefault();
+        const formEl = e.currentTarget;
+        const submitBtn = formEl.querySelector('button[type="submit"]');
         const fileList = Array.from(box.querySelector("#coursFileInput")?.files || []);
         const customName = (box.querySelector("#coursFileTitleInput")?.value || "").trim();
 
@@ -1420,43 +1439,86 @@
           return;
         }
 
-        const itemsToProcess = fileList.length > 0
-          ? fileList.map(fileObj => ({ fileObj, fallbackName: fileObj.name }))
-          : [{ fileObj: null, fallbackName: customName }];
-
-        for (const entry of itemsToProcess) {
-          const uploaded = await uploadFileToCloudOrFallback(entry.fileObj, entry.fallbackName);
-          if (owner) {
-            selectedMat.files[cat].unshift({
-              id: Date.now() + Math.floor(Math.random() * 10000),
-              name: uploaded.fileName,
-              kind: uploaded.fileKind,
-              url: uploaded.fileUrl
-            });
-          } else {
-            await submitPendingContribution({
-              section: "cours",
-              moduleName: selectedMat.name,
-              category: cat,
-              title: uploaded.fileName,
-              fileName: uploaded.fileName,
-              fileKind: uploaded.fileKind,
-              fileUrl: uploaded.fileUrl
-            });
-          }
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = isAr ? "⏳ جاري الرفع..." : "⏳ Envoi en cours...";
         }
 
-        await persistSharedState();
-        showFeedback(
-          owner
-            ? (isAr ? `تمت إضافة ${itemsToProcess.length} ملف بنجاح.` : `${itemsToProcess.length} fichier(s) ajouté(s).`)
-            : (isAr ? `تم إرسال ${itemsToProcess.length} ملف للمراجعة.` : `${itemsToProcess.length} fichier(s) envoyé(s) pour validation.`)
-        );
-        renderActiveView();
-      });
-    }
+        try {
+          // جلب أحدث نسخة من قاعدة البيانات قبل الإضافة حتى لا تمسح الإضافات السابقة أو تضيع
+          await loadSharedState();
+          const freshMat = state.coursHub.materials.find(m => m.id === selectedMat.id) || selectedMat;
 
-    function renderResumesView(box) {
+          const itemsToProcess = fileList.length > 0
+            ? fileList.map(fileObj => ({ fileObj, fallbackName: fileObj.name }))
+            : [{ fileObj: null, fallbackName: customName }];
+
+          // رفع جميع الملفات بالتوازي لتسريع العملية بشكل كبير
+          const uploadResults = await Promise.all(
+            itemsToProcess.map(entry => uploadFileToCloudOrFallback(entry.fileObj, entry.fallbackName))
+          );
+
+          let successCount = 0;
+          const failedNames = [];
+
+          for (const uploaded of uploadResults) {
+            if (!uploaded.ok) {
+              failedNames.push(`${uploaded.fileName} (${uploaded.error})`);
+              continue;
+            }
+            successCount++;
+            if (owner) {
+              if (!Array.isArray(freshMat.files[cat])) freshMat.files[cat] = [];
+              freshMat.files[cat].unshift({
+                id: Date.now() + Math.floor(Math.random() * 100000),
+                name: uploaded.fileName,
+                kind: uploaded.fileKind,
+                url: uploaded.fileUrl
+              });
+            } else {
+              state.pendingSubmissions.unshift({
+                id: Date.now() + Math.floor(Math.random() * 100000),
+                submittedBy: state.currentUser.loggedIn ? state.currentUser.email : "Visiteur S5",
+                createdAt: new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
+                section: "cours",
+                moduleName: freshMat.name,
+                category: cat,
+                title: uploaded.fileName,
+                fileName: uploaded.fileName,
+                fileKind: uploaded.fileKind,
+                fileUrl: uploaded.fileUrl
+              });
+            }
+          }
+
+          if (successCount > 0) {
+            await persistSharedState();
+          }
+
+          if (failedNames.length > 0) {
+            showFeedback(
+              isAr
+                ? `تم رفع ${successCount} وفشل ${failedNames.length}: ${failedNames[0]}`
+                : `${successCount} réussi(s), ${failedNames.length} échec(s) : ${failedNames[0]}`,
+              true
+            );
+          } else {
+            showFeedback(
+              owner
+                ? (isAr ? `تم رفع وحفظ ${successCount} ملف بنجاح.` : `${successCount} fichier(s) ajouté(s).`)
+                : (isAr ? `تم إرسال ${successCount} ملف للمراجعة.` : `${successCount} fichier(s) envoyé(s).`)
+            );
+          }
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = owner ? (isAr ? "إضافة الملف" : "Ajouter") : (isAr ? "إرسال للمراجعة" : "Proposer");
+          }
+          renderActiveView();
+        }
+      });
+
+        function renderResumesView(box) {
       const isAr = state.lang === "ar";
       const mats = state.resumesHub.materials;
       if (!state.resumesHub.selectedMaterial && mats.length) state.resumesHub.selectedMaterial = mats[0];
@@ -1486,27 +1548,36 @@
 
           ${state.resumesHub.showAddFicheForm ? `
             <form id="addFicheForm" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
-              <input id="ficheTitleInput" type="text" placeholder="${isAr ? "عنوان الملخص..." : "Titre du résumé..."}" class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
+              <input id="ficheTitleInput" type="text" placeholder="${isAr ? "عنوان الملخص (اختياري عند رفع ملفات)..." : "Titre du résumé..."}" class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
               <div class="flex items-center gap-3 flex-wrap">
-                <input id="ficheFileInput" type="file" class="text-xs font-semibold flex-1" />
+                <input id="ficheFileInput" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg" class="text-xs font-semibold flex-1" />
                 <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">${owner ? (isAr ? "نشر الملخص" : "Publier") : (isAr ? "إرسال للمراجعة" : "Envoyer")}</button>
               </div>
             </form>
           ` : ""}
 
           <div class="space-y-2.5">
-            ${list.length === 0 ? `<div class="p-6 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500 font-bold">${isAr ? "لا توجد ملخصات منشورة لهذه المادة بعد." : "Aucun résumé disponible."}</div>` : list.map(item => `
-              <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
-                <div class="min-w-0">
-                  <div class="text-sm font-extrabold truncate">${item.title}</div>
-                  <div class="text-xs text-slate-500 truncate">${item.fileName}</div>
+            ${list.length === 0 ? `<div class="p-6 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500 font-bold">${isAr ? "لا توجد ملخصات منشورة لهذه المادة بعد." : "Aucun résumé disponible."}</div>` : list.map(item => {
+              const hasValidUrl = item.url && item.url !== "#";
+              return `
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3 flex-wrap">
+                  <div class="min-w-0 flex-1">
+                    ${hasValidUrl
+                      ? `<a href="${item.url}" target="_blank" rel="noopener noreferrer" class="text-sm font-extrabold text-blue-600 dark:text-blue-400 hover:underline block truncate">📄 ${item.title}</a>`
+                      : `<div class="text-sm font-extrabold truncate">📄 ${item.title}</div>`
+                    }
+                    <div class="text-xs text-slate-500 truncate">${item.fileName || ""}</div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    ${hasValidUrl
+                      ? `<a href="${item.url}" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold">${isAr ? "فتح / قراءة" : "Ouvrir"}</a>`
+                      : `<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-[11px] font-extrabold">${isAr ? "بدون ملف مرفق" : "Sans fichier"}</span>`
+                    }
+                    ${owner ? `<button type="button" data-del-resume-id="${item.id}" class="del-resume-btn px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">${isAr ? "حذف 🗑️" : "Supprimer 🗑️"}</button>` : ""}
+                  </div>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <span class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">${isAr ? "ملخص" : "Fiche"}</span>
-                  ${owner ? `<button type="button" data-del-resume-id="${item.id}" class="del-resume-btn px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">${isAr ? "حذف 🗑️" : "Supprimer 🗑️"}</button>` : ""}
-                </div>
-              </div>
-            `).join("")}
+              `;
+            }).join("")}
           </div>
 
           ${renderPendingModerationBox("resumes", isAr ? "الملخصات" : "Résumés")}
@@ -1527,20 +1598,73 @@
       });
       box.querySelector("#addFicheForm")?.addEventListener("submit", async e => {
         e.preventDefault();
+        const formEl = e.currentTarget;
+        const submitBtn = formEl.querySelector('button[type="submit"]');
         const title = (box.querySelector("#ficheTitleInput")?.value || "").trim();
-        const fileObj = box.querySelector("#ficheFileInput")?.files?.[0];
-        if (!title && !fileObj) return;
-        const uploaded = await uploadFileToCloudOrFallback(fileObj, `${title || "Resume"}.pdf`);
-        const finalTitle = title || uploaded.fileName;
-        if (owner) {
-          if (!Array.isArray(state.resumesHub.items[selMat])) state.resumesHub.items[selMat] = [];
-          state.resumesHub.items[selMat].unshift({ id: Date.now(), title: finalTitle, fileName: uploaded.fileName, kind: uploaded.fileKind, url: uploaded.fileUrl });
-          await persistSharedState();
-        } else {
-          await submitPendingContribution({ section: "resumes", moduleName: selMat, title: finalTitle, fileName: uploaded.fileName, fileKind: uploaded.fileKind, fileUrl: uploaded.fileUrl });
+        const fileList = Array.from(box.querySelector("#ficheFileInput")?.files || []);
+
+        if (!title && !fileList.length) {
+          showFeedback(isAr ? "يرجى اختيار ملف PDF أو كتابة عنوان." : "Choisissez un fichier ou un titre.", true);
+          return;
         }
-        state.resumesHub.showAddFicheForm = false;
-        renderActiveView();
+
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = isAr ? "⏳ جاري الرفع..." : "⏳ Envoi...";
+        }
+
+        try {
+          await loadSharedState();
+          const entries = fileList.length > 0
+            ? fileList.map(f => ({ fileObj: f, fallbackName: f.name, customTitle: fileList.length === 1 && title ? title : f.name }))
+            : [{ fileObj: null, fallbackName: `${title}.pdf`, customTitle: title }];
+
+          const results = await Promise.all(
+            entries.map(async ent => ({
+              uploaded: await uploadFileToCloudOrFallback(ent.fileObj, ent.fallbackName),
+              customTitle: ent.customTitle
+            }))
+          );
+
+          let okCount = 0;
+          for (const res of results) {
+            if (!res.uploaded.ok) {
+              showFeedback(`خطأ في رفع ${res.uploaded.fileName}: ${res.uploaded.error}`, true);
+              continue;
+            }
+            okCount++;
+            if (owner) {
+              if (!Array.isArray(state.resumesHub.items[selMat])) state.resumesHub.items[selMat] = [];
+              state.resumesHub.items[selMat].unshift({
+                id: Date.now() + Math.floor(Math.random() * 100000),
+                title: res.customTitle,
+                fileName: res.uploaded.fileName,
+                kind: res.uploaded.fileKind,
+                url: res.uploaded.fileUrl
+              });
+            } else {
+              state.pendingSubmissions.unshift({
+                id: Date.now() + Math.floor(Math.random() * 100000),
+                submittedBy: state.currentUser.loggedIn ? state.currentUser.email : "Visiteur S5",
+                createdAt: new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
+                section: "resumes",
+                moduleName: selMat,
+                title: res.customTitle,
+                fileName: res.uploaded.fileName,
+                fileKind: res.uploaded.fileKind,
+                fileUrl: res.uploaded.fileUrl
+              });
+            }
+          }
+
+          if (okCount > 0) {
+            await persistSharedState();
+            state.resumesHub.showAddFicheForm = false;
+            showFeedback(owner ? (isAr ? `تم نشر ${okCount} ملخص بنجاح.` : `${okCount} résumé(s) publié(s).`) : (isAr ? `تم إرسال ${okCount} ملخص للمراجعة.` : `${okCount} résumé(s) envoyé(s).`));
+          }
+        } finally {
+          renderActiveView();
+        }
       });
     }
 
