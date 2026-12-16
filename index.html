@@ -36,7 +36,7 @@
       border-color: #1e293b;
       box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.4);
     }
-      @media (max-width: 640px) {
+  @media (max-width: 640px) {
       #headerActionsRow {
         display: grid !important;
         grid-template-columns: 1fr auto;
@@ -81,6 +81,9 @@
         background: rgba(15, 23, 42, 0.9);
         border-color: rgba(51, 65, 85, 0.9);
       }
+      #sectionsNavBar > nav {
+        display: contents !important;
+      }
       #sectionsNavBar .sec-tab,
       #sectionsNavBar .top-action-btn {
         width: 100%;
@@ -96,6 +99,32 @@
         margin-top: 0.25rem;
       }
     }
+
+    @media (min-width: 641px) {
+      #headerActionsRow {
+        display: grid !important;
+        grid-template-columns: 1fr auto 1fr;
+        grid-template-areas:
+          "account spacer notif"
+          ". lang .";
+        align-items: center;
+        row-gap: 0.6rem;
+        column-gap: 0.75rem;
+      }
+      #headerAccountArea {
+        grid-area: account;
+        justify-self: start;
+      }
+      #headerLangToggle {
+        grid-area: lang;
+        justify-self: center;
+      }
+      #headerNotifGroup {
+        grid-area: notif;
+        justify-self: end;
+      }
+    }
+
 
   </style>
 </head>
