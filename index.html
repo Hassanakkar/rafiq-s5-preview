@@ -231,6 +231,7 @@
       lang: getSavedLanguage(),
       activeUploads: [],
       activeSection: "none",
+      highlightedNoteId: null,
       currentUser: { loggedIn: false, fullName: "Visiteur S5", email: "" },
       personalPlanning: createDefaultPlanningState("guest"),
       personalRevise: createDefaultReviseState("guest"),
@@ -927,7 +928,11 @@
       } else if (item.section === "videos") {
         state.videosHub.items.unshift({ id: Date.now(), moduleName: item.moduleName, title: item.title, url: item.url });
       } else if (item.section === "notes") {
-        const newNote = { id: Date.now(), title: item.title, category: item.category || "Annonce Université", body: item.body || "", fileName: item.fileName || "", fileKind: item.fileKind || "", fileUrl: item.fileUrl || "", createdAt: "الآن" };
+        const atts = Array.isArray(item.attachments) && item.attachments.length
+          ? item.attachments
+          : (item.fileName ? [{ fileName: item.fileName, fileKind: item.fileKind || "", fileUrl: item.fileUrl || "#" }] : []);
+        const newNote = { id: Date.now(), title: item.title, category: item.category || "Annonce Université", body: item.body || "", attachments: atts, fileName: atts[0]?.fileName || "", fileKind: atts[0]?.fileKind || "", fileUrl: atts[0]?.fileUrl || "", createdAt: "الآن" };
+
         state.notesList.unshift(newNote);
         state.notifications.unshift({ id: Date.now() + 1, title: `إعلان جديد (${newNote.category}): ${newNote.title}`, body: newNote.body || (newNote.fileName ? `ملف مرفق: ${newNote.fileName}` : "إعلان منشور في Notes"), time: "الآن", relatedNoteId: newNote.id });
       }
@@ -986,6 +991,73 @@
               </div>
             `).join("")}
           </div>
+        </div>
+      `;
+    }
+   function renderNoteAttachmentsHtml(note, isAr) {
+      const list = Array.isArray(note.attachments) && note.attachments.length
+        ? note.attachments
+        : (note.fileName ? [{ fileName: note.fileName, fileKind: note.fileKind || "", fileUrl: note.fileUrl || "#" }] : []);
+
+      if (!list.length) return "";
+
+      return `
+        <div class="pt-2 space-y-3">
+          ${list.map(att => {
+            const name = att.fileName || att.name || (isAr ? "ملف مرفق" : "Pièce jointe");
+            const kind = (att.fileKind || name.split(".").pop() || "").toLowerCase();
+            const url = att.fileUrl || att.url || "#";
+            const hasUrl = Boolean(url && url !== "#");
+            const isImg = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg"].includes(kind);
+            const isVid = ["mp4", "webm", "ogg", "mov", "m4v"].includes(kind);
+            const isPdf = kind === "pdf";
+
+            if (!hasUrl) {
+              return `<div class="text-xs font-bold text-amber-700 dark:text-amber-300">📎 ${name} (${isAr ? "الرابط غير متاح محلياً" : "Lien indisponible"})</div>`;
+            }
+
+            if (isImg) {
+              return `
+                <div class="space-y-1.5">
+                  <a href="${url}" target="_blank" rel="noopener noreferrer" class="block overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <img src="${url}" alt="${name}" loading="lazy" class="w-full max-h-96 object-contain bg-slate-100 dark:bg-slate-950" />
+                  </a>
+                  <div class="flex items-center justify-between text-[11px] font-bold text-slate-500">
+                    <span class="truncate">🖼️ ${name}</span>
+                    <a href="${url}" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline shrink-0">${isAr ? "فتح الصورة بحجم كامل" : "Plein écran"}</a>
+                  </div>
+                </div>
+              `;
+            }
+
+            if (isVid) {
+              return `
+                <div class="space-y-1.5">
+                  <video controls preload="metadata" src="${url}" class="w-full max-h-96 rounded-xl border border-slate-200 dark:border-slate-700 bg-black"></video>
+                  <div class="flex items-center justify-between text-[11px] font-bold text-slate-500">
+                    <span class="truncate">🎬 ${name}</span>
+                    <a href="${url}" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline shrink-0">${isAr ? "فتح الفيديو" : "Ouvrir"}</a>
+                  </div>
+                </div>
+              `;
+            }
+
+            if (isPdf) {
+              return `
+                <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 flex-wrap">
+                  <span class="text-xs font-extrabold truncate">📕 ${name}</span>
+                  <a href="${url}" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shrink-0">${isAr ? "فتح PDF" : "Ouvrir PDF"}</a>
+                </div>
+              `;
+            }
+
+            return `
+              <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-xs font-extrabold truncate">📎 ${name}</span>
+                <a href="${url}" target="_blank" rel="noopener noreferrer" class="text-xs font-extrabold text-blue-600 dark:text-blue-400 hover:underline shrink-0">${isAr ? "تحميل / فتح" : "Télécharger"}</a>
+              </div>
+            `;
+          }).join("")}
         </div>
       `;
     }
@@ -1875,15 +1947,16 @@
       });
     }
 
-    function renderNotesView(box) {
+        function renderNotesView(box) {
       const isAr = state.lang === "ar";
       const owner = isOwnerUser();
+      const targetId = state.highlightedNoteId;
 
       box.innerHTML = `
         <div class="rafiq-panel p-5 sm:p-6 space-y-5">
           <div>
             <h2 class="text-xl font-extrabold">📝 ${isAr ? "النوتس والإعلانات" : "Notes & Annonces"}</h2>
-            <p class="text-xs text-slate-500 mt-0.5">${owner ? (isAr ? "نشر وحذف الإعلانات والملاحظات يتم فوراً." : "Publication immédiate.") : (isAr ? "اقترح إعلاناً ليراجعه المالك قبل نشره." : "Proposez une note à valider.")}</p>
+            <p class="text-xs text-slate-500 mt-0.5">${owner ? (isAr ? "نشر وحذف الإعلانات والملاحظات مع دعم الصور والفيديو وملفات PDF." : "Publication avec images, vidéos et PDF.") : (isAr ? "اقترح إعلاناً (صور، فيديو، PDF) ليراجعه المالك قبل نشره." : "Proposez une note (images, vidéos, PDF) à valider.")}</p>
           </div>
 
           <form id="addNoteForm" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
@@ -1898,26 +1971,48 @@
             </div>
             <textarea id="noteBodyInput" rows="3" placeholder="${isAr ? "اكتب تفاصيل الإعلان أو الملاحظة هنا..." : "Détails de la note..."}" class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold"></textarea>
             <div class="flex items-center justify-between gap-3 flex-wrap">
-              <input id="noteFileInput" type="file" class="text-xs font-semibold" />
+              <div class="space-y-1">
+                <label for="noteFileInput" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                  ${isAr ? "إرفاق صور، فيديو، أو ملفات PDF (يمكن اختيار أكثر من ملف):" : "Images, vidéos ou PDF (plusieurs fichiers possibles) :"}
+                </label>
+                <input id="noteFileInput" type="file" multiple accept="image/*,video/*,.pdf,application/pdf" class="text-xs font-semibold" />
+              </div>
               <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">${owner ? (isAr ? "نشر الإعلان" : "Publier") : (isAr ? "إرسال للمراجعة" : "Envoyer")}</button>
             </div>
+            <div id="noteUploadProgressBox" class="space-y-2"></div>
           </form>
 
           <div class="space-y-3">
-            ${state.notesList.map(n => `
-              <article class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-2">
-                <div class="flex items-center justify-between gap-2 flex-wrap">
-                  <div class="flex items-center gap-2">
-                    <span class="px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200 text-[11px] font-extrabold">${n.category}</span>
-                    <span class="text-[11px] text-slate-400 font-bold">${n.createdAt}</span>
+            ${state.notesList.map(n => {
+              const isHighlighted = targetId !== null && Number(targetId) === Number(n.id);
+              const detailsHtml = renderNoteAttachmentsHtml(n, isAr);
+              const hasContent = Boolean(n.body) || Boolean(detailsHtml);
+
+              return `
+                <article id="note-item-${n.id}" data-note-card-id="${n.id}" class="note-card p-4 rounded-2xl border transition space-y-2.5 cursor-pointer ${
+                  isHighlighted
+                    ? "bg-blue-50/80 dark:bg-blue-950/35 border-blue-500 ring-2 ring-blue-400/50"
+                    : "bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 hover:border-blue-400"
+                }">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div class="flex items-center gap-2">
+                      <span class="px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200 text-[11px] font-extrabold">${n.category}</span>
+                      <span class="text-[11px] text-slate-400 font-bold">${n.createdAt}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-[11px] font-bold text-blue-600 dark:text-blue-400">${isAr ? "اضغط لعرض التفاصيل" : "Cliquer pour ouvrir"}</span>
+                      ${owner ? `<button type="button" data-del-note-id="${n.id}" class="del-note-btn px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">${isAr ? "حذف 🗑️" : "Supprimer 🗑️"}</button>` : ""}
+                    </div>
                   </div>
-                  ${owner ? `<button type="button" data-del-note-id="${n.id}" class="del-note-btn px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">${isAr ? "حذف 🗑️" : "Supprimer 🗑️"}</button>` : ""}
-                </div>
-                <h3 class="text-sm sm:text-base font-extrabold">${n.title}</h3>
-                ${n.body ? `<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${n.body}</p>` : ""}
-                ${n.fileName ? `<div class="text-xs font-bold text-blue-600">📎 ${n.fileName}</div>` : ""}
-              </article>
-            `).join("")}
+                  <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">${n.title}</h3>
+                  <div class="note-details-panel space-y-2 pt-1 border-t border-slate-200/70 dark:border-slate-700/70">
+                    ${n.body ? `<p class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">${n.body}</p>` : ""}
+                    ${detailsHtml}
+                    ${!hasContent ? `<p class="text-xs text-slate-500 font-semibold">${isAr ? "لا توجد تفاصيل أو مرفقات إضافية لهذا الإعلان." : "Aucun détail ou pièce jointe supplémentaire."}</p>` : ""}
+                  </div>
+                </article>
+              `;
+            }).join("")}
           </div>
 
           ${renderPendingModerationBox("notes", isAr ? "النوتس" : "Notes")}
@@ -1925,8 +2020,26 @@
       `;
 
       bindPendingModerationEvents(box);
+
+      box.querySelectorAll(".note-card").forEach(card => {
+        card.addEventListener("click", e => {
+          if (e.target.closest(".del-note-btn") || e.target.closest("a") || e.target.closest("video")) return;
+          const panel = card.querySelector(".note-details-panel");
+          if (panel) panel.classList.toggle("hidden");
+        });
+      });
+
+      if (targetId !== null) {
+        const targetEl = box.querySelector(`#note-item-${targetId}`);
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        state.highlightedNoteId = null;
+      }
+
       box.querySelectorAll(".del-note-btn").forEach(btn => {
-        btn.addEventListener("click", async () => {
+        btn.addEventListener("click", async e => {
+          e.stopPropagation();
           if (!owner) return;
           const noteId = Number(btn.getAttribute("data-del-note-id"));
           state.notesList = state.notesList.filter(n => n.id !== noteId);
@@ -1935,28 +2048,114 @@
           renderActiveView();
         });
       });
+
       box.querySelector("#addNoteForm")?.addEventListener("submit", async e => {
         e.preventDefault();
+        const formEl = e.currentTarget;
+        const submitBtn = formEl.querySelector('button[type="submit"]');
+        const progressBox = formEl.querySelector("#noteUploadProgressBox");
         const title = (box.querySelector("#noteTitleInput")?.value || "").trim();
         const category = box.querySelector("#noteCatInput")?.value || "Annonce Université";
         const body = (box.querySelector("#noteBodyInput")?.value || "").trim();
-        const fileObj = box.querySelector("#noteFileInput")?.files?.[0];
-        if (!title && !body && !fileObj) return;
-        const finalTitle = title || (isAr ? "ملاحظة جديدة" : "Nouvelle note");
-        const uploaded = fileObj ? await uploadFileToCloudOrFallback(fileObj, fileObj.name) : { fileName: "", fileKind: "", fileUrl: "#" };
-        if (owner) {
-          const newNote = { id: Date.now(), title: finalTitle, category, body, fileName: uploaded.fileName, fileKind: uploaded.fileKind, fileUrl: uploaded.fileUrl, createdAt: isAr ? "الآن" : "Maintenant" };
-          state.notesList.unshift(newNote);
-          state.notifications.unshift({ id: Date.now() + 1, title: isAr ? `إعلان جديد (${category}): ${finalTitle}` : `Nouvelle note (${category}) : ${finalTitle}`, body: body || uploaded.fileName || finalTitle, time: isAr ? "الآن" : "Maintenant", relatedNoteId: newNote.id });
-          await persistSharedState();
-        } else {
-          await submitPendingContribution({ section: "notes", title: finalTitle, category, body, fileName: uploaded.fileName, fileKind: uploaded.fileKind, fileUrl: uploaded.fileUrl });
+        const fileList = Array.from(box.querySelector("#noteFileInput")?.files || []);
+
+        if (!title && !body && !fileList.length) {
+          showFeedback(isAr ? "يرجى كتابة عنوان أو نص أو اختيار ملف (صورة / فيديو / PDF)." : "Saisissez un titre, un texte ou un fichier.", true);
+          return;
         }
-        renderActiveView();
+
+        const finalTitle = title || (fileList[0]?.name) || (isAr ? "ملاحظة جديدة" : "Nouvelle note");
+
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = isAr ? "⏳ جاري الرفع..." : "⏳ Envoi...";
+        }
+
+        if (progressBox && fileList.length) {
+          progressBox.innerHTML = fileList.map((f, idx) => `
+            <div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+              <div class="flex justify-between font-bold mb-1">
+                <span class="truncate">${f.name}</span>
+                <span id="noteUpPct_${idx}">0%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div id="noteUpBar_${idx}" class="h-full bg-blue-600 transition-all duration-150" style="width:0%"></div>
+              </div>
+            </div>
+          `).join("");
+        }
+
+        try {
+          await loadSharedState();
+          const uploadedAttachments = [];
+
+          for (let i = 0; i < fileList.length; i++) {
+            const f = fileList[i];
+            const up = await uploadFileWithProgress(f, f.name, pct => {
+              const pctEl = formEl.querySelector(`#noteUpPct_${i}`);
+              const barEl = formEl.querySelector(`#noteUpBar_${i}`);
+              if (pctEl) pctEl.textContent = `${pct}%`;
+              if (barEl) barEl.style.width = `${pct}%`;
+            });
+            if (!up.ok) {
+              showFeedback(`خطأ في رفع ${f.name}: ${up.error}`, true);
+              continue;
+            }
+            uploadedAttachments.push({
+              fileName: up.fileName,
+              fileKind: up.fileKind,
+              fileUrl: up.fileUrl
+            });
+          }
+
+          const firstAtt = uploadedAttachments[0] || { fileName: "", fileKind: "", fileUrl: "" };
+
+          if (owner) {
+            const newNote = {
+              id: Date.now(),
+              title: finalTitle,
+              category,
+              body,
+              attachments: uploadedAttachments,
+              fileName: firstAtt.fileName,
+              fileKind: firstAtt.fileKind,
+              fileUrl: firstAtt.fileUrl,
+              createdAt: isAr ? "الآن" : "Maintenant"
+            };
+            state.notesList.unshift(newNote);
+            state.notifications.unshift({
+              id: Date.now() + 1,
+              title: isAr ? `إعلان جديد (${category}): ${finalTitle}` : `Nouvelle note (${category}) : ${finalTitle}`,
+              body: body || firstAtt.fileName || finalTitle,
+              time: isAr ? "الآن" : "Maintenant",
+              relatedNoteId: newNote.id
+            });
+            await persistSharedState();
+            showFeedback(isAr ? "تم نشر الإعلان والمرفقات بنجاح." : "Note et pièces jointes publiées.");
+          } else {
+            await submitPendingContribution({
+              section: "notes",
+              title: finalTitle,
+              category,
+              body,
+              attachments: uploadedAttachments,
+              fileName: firstAtt.fileName,
+              fileKind: firstAtt.fileKind,
+              fileUrl: firstAtt.fileUrl
+            });
+            showFeedback(isAr ? "تم إرسال الإعلان للمراجعة." : "Note envoyée pour validation.");
+          }
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = owner ? (isAr ? "نشر الإعلان" : "Publier") : (isAr ? "إرسال للمراجعة" : "Envoyer");
+          }
+          renderActiveView();
+        }
       });
     }
 
-    function renderNotificationsView(box) {
+        function renderNotificationsView(box) {
       const isAr = state.lang === "ar";
       const acc = getAccountKey();
       if (!state.notifReadsByAccount[acc]) state.notifReadsByAccount[acc] = {};
@@ -1970,18 +2169,37 @@
             <span class="text-xs font-bold text-slate-500">${state.notifications.length} ${isAr ? "إشعار" : "notification(s)"}</span>
           </div>
           <div class="space-y-2.5">
-            ${state.notifications.map(n => `
-              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-1">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="text-sm font-extrabold">${n.title}</div>
-                  <span class="text-[11px] text-slate-400 font-bold">${n.time}</span>
+            ${state.notifications.map(n => {
+              const hasTargetNote = Boolean(n.relatedNoteId && state.notesList.some(note => Number(note.id) === Number(n.relatedNoteId)));
+              return `
+                <div data-open-note-id="${hasTargetNote ? n.relatedNoteId : ""}" class="notif-jump-card p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-1 transition ${
+                  hasTargetNote ? "hover:border-blue-500 cursor-pointer" : ""
+                }">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div class="text-sm font-extrabold text-slate-900 dark:text-white">${n.title}</div>
+                    <div class="flex items-center gap-2">
+                      ${hasTargetNote ? `<span class="px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-[11px] font-extrabold">${isAr ? "الذهاب إلى الإعلان ←" : "Voir la note →"}</span>` : ""}
+                      <span class="text-[11px] text-slate-400 font-bold">${n.time}</span>
+                    </div>
+                  </div>
+                  <p class="text-xs text-slate-600 dark:text-slate-300">${n.body}</p>
                 </div>
-                <p class="text-xs text-slate-600 dark:text-slate-300">${n.body}</p>
-              </div>
-            `).join("")}
+              `;
+            }).join("")}
           </div>
         </div>
       `;
+
+      box.querySelectorAll(".notif-jump-card").forEach(card => {
+        const noteId = Number(card.getAttribute("data-open-note-id"));
+        if (!noteId) return;
+        card.addEventListener("click", async () => {
+          await loadSharedState();
+          state.activeSection = "notes";
+          state.highlightedNoteId = noteId;
+          renderActiveView();
+        });
+      });
     }
 
     function renderReviserView(box) {
