@@ -232,6 +232,8 @@
       activeUploads: [],
       activeSection: "none",
       highlightedNoteId: null,
+      chatMessages: [],
+      chatOpen: true,
       currentUser: { loggedIn: false, fullName: "Visiteur S5", email: "" },
       personalPlanning: createDefaultPlanningState("guest"),
       personalRevise: createDefaultReviseState("guest"),
@@ -414,9 +416,11 @@
         resumesHub: state.resumesHub,
         videosHub: state.videosHub,
         notesList: state.notesList,
-        notifications: state.notifications
+        notifications: state.notifications,
+        chatMessages: state.chatMessages
       };
     }
+
 
     function applySharedPayload(p) {
       if (!p || typeof p !== "object") return;
@@ -435,7 +439,9 @@
       }
       if (Array.isArray(p.notesList)) state.notesList = p.notesList;
       if (Array.isArray(p.notifications)) state.notifications = p.notifications;
+      if (Array.isArray(p.chatMessages)) state.chatMessages = p.chatMessages;
     }
+
 
     async function persistSharedState() {
       const payload = getSharedPayload();
@@ -1081,6 +1087,143 @@
         });
       });
     }
+  function renderTopChatBox() {
+      const isAr = state.lang === "ar";
+      const loggedIn = Boolean(state.currentUser && state.currentUser.loggedIn && state.currentUser.email);
+      const owner = isOwnerUser();
+      const messages = Array.isArray(state.chatMessages) ? state.chatMessages : [];
+
+      let host = document.getElementById("topChatHost");
+      if (!host) {
+        host = document.createElement("div");
+        host.id = "topChatHost";
+        host.className = "max-w-6xl mx-auto px-4 mt-3";
+        const mainEl = document.getElementById("mainContentContainer");
+        if (mainEl && mainEl.parentNode) {
+          mainEl.parentNode.insertBefore(host, mainEl);
+        }
+      }
+
+      host.innerHTML = `
+        <div class="rafiq-panel p-3.5 sm:p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <button id="toggleTopChatBtn" type="button" class="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white cursor-pointer">
+              <span>💬</span>
+              <span>${isAr ? "دردشة الطلبة والأسئلة" : "Espace Chat & Questions"}</span>
+              <span class="px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-[11px] font-extrabold">${messages.length}</span>
+            </button>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              ${loggedIn
+                ? `<span class="px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300">${isAr ? "متصل بـ:" : "Connecté :"} ${state.currentUser.email}</span>`
+                : `<button id="chatOpenLoginBtn" type="button" class="px-2.5 py-1 rounded-xl bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 text-[11px] font-extrabold text-amber-800 dark:text-amber-200 cursor-pointer">${isAr ? "⚠️ لابد من تسجيل الدخول للإرسال" : "⚠️ Connexion requise pour envoyer"}</button>`
+              }
+              ${owner && messages.length > 0
+                ? `<button id="deleteAllChatBtn" type="button" class="px-2.5 py-1 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer">${isAr ? "حذف الكل 🗑️" : "Tout supprimer 🗑️"}</button>`
+                : ""
+              }
+            </div>
+          </div>
+
+          ${state.chatOpen ? `
+            <div id="topChatMessagesList" class="max-h-56 overflow-y-auto space-y-2 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+              ${messages.length === 0
+                ? `<div class="text-center py-4 text-xs font-bold text-slate-500">${isAr ? "لا توجد رسائل بعد. اكتب سؤالك أو رسالتك الأولى!" : "Aucun message pour le moment."}</div>`
+                : messages.map(msg => {
+                  const sender = msg.senderEmail || msg.sender || (isAr ? "مستخدم" : "Utilisateur");
+                  const isMsgOwner = sender.toLowerCase() === OWNER_EMAIL.toLowerCase();
+                  return `
+                    <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-1">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                          <span class="text-[11px] font-extrabold text-blue-600 dark:text-blue-400 truncate">${sender}</span>
+                          ${isMsgOwner ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-200 text-[10px] font-extrabold">Admin</span>` : ""}
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                          <span class="text-[10px] text-slate-400 font-bold">${msg.time || ""}</span>
+                          ${owner ? `<button type="button" data-del-chat-id="${msg.id}" class="del-chat-msg-btn px-2 py-0.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold cursor-pointer">${isAr ? "حذف" : "Suppr."}</button>` : ""}
+                        </div>
+                      </div>
+                      <p class="text-xs sm:text-sm text-slate-800 dark:text-slate-100 whitespace-pre-line break-words">${msg.text}</p>
+                    </div>
+                  `;
+                }).join("")
+              }
+            </div>
+
+            ${loggedIn ? `
+              <form id="topChatSendForm" class="flex items-center gap-2">
+                <input id="topChatInput" type="text" required placeholder="${isAr ? "اكتب رسالة أو سؤالاً..." : "Écrivez un message ou une question..."}" class="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
+                <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer shrink-0">${isAr ? "إرسال" : "Envoyer"}</button>
+              </form>
+            ` : `
+              <div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 flex items-center justify-between gap-2 flex-wrap text-xs">
+                <span class="font-bold text-amber-900 dark:text-amber-200">${isAr ? "لابد من تسجيل الدخول بحساب Gmail لإرسال الرسائل في الدردشة." : "Vous devez vous connecter avec Gmail pour envoyer un message."}</span>
+                <button id="chatBannerLoginBtn" type="button" class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">${isAr ? "تسجيل الدخول" : "Connexion"}</button>
+              </div>
+            `}
+          ` : ""}
+        </div>
+      `;
+
+      const listEl = host.querySelector("#topChatMessagesList");
+      if (listEl) listEl.scrollTop = listEl.scrollHeight;
+
+      host.querySelector("#toggleTopChatBtn")?.addEventListener("click", () => {
+        state.chatOpen = !state.chatOpen;
+        renderTopChatBox();
+      });
+
+      const goLogin = () => {
+        state.activeSection = "login";
+        renderActiveView();
+      };
+      host.querySelector("#chatOpenLoginBtn")?.addEventListener("click", goLogin);
+      host.querySelector("#chatBannerLoginBtn")?.addEventListener("click", goLogin);
+
+      host.querySelector("#topChatSendForm")?.addEventListener("submit", async e => {
+        e.preventDefault();
+        if (!loggedIn) {
+          showFeedback(isAr ? "لابد من تسجيل الدخول أولاً." : "Connexion requise.", true);
+          return;
+        }
+        const input = host.querySelector("#topChatInput");
+        const txt = (input?.value || "").trim();
+        if (!txt) return;
+
+        await loadSharedState();
+        if (!Array.isArray(state.chatMessages)) state.chatMessages = [];
+        state.chatMessages.push({
+          id: Date.now() + Math.floor(Math.random() * 1000),
+          senderEmail: state.currentUser.email,
+          text: txt,
+          time: new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
+        });
+        if (input) input.value = "";
+        await persistSharedState();
+        renderTopChatBox();
+      });
+
+      host.querySelectorAll(".del-chat-msg-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (!owner) return;
+          const msgId = Number(btn.getAttribute("data-del-chat-id"));
+          await loadSharedState();
+          state.chatMessages = (state.chatMessages || []).filter(m => Number(m.id) !== msgId);
+          await persistSharedState();
+          renderTopChatBox();
+        });
+      });
+
+      host.querySelector("#deleteAllChatBtn")?.addEventListener("click", async () => {
+        if (!owner) return;
+        await loadSharedState();
+        state.chatMessages = [];
+        await persistSharedState();
+        showFeedback(isAr ? "تم حذف جميع رسائل الدردشة." : "Tous les messages ont été supprimés.");
+        renderTopChatBox();
+      });
+    }
 
     function updateHeader() {
       applySiteLanguage();
@@ -1106,6 +1249,8 @@
     function renderActiveView() {
       updateHeader();
       renderGlobalUploadsBanner();
+      renderTopChatBox();
+
 
       const box = document.getElementById("mainContentContainer");
       const sec = state.activeSection;
@@ -2469,13 +2614,15 @@
       });
     });
 
-    (async () => {
+        (async () => {
       applySiteLanguage();
       await loadSharedState();
       await loadPersonalDataForCurrentUser();
       await autoRecalculateForNewDay(false);
+      renderTopChatBox();
       renderActiveView();
     })();
+
   </script>
 </body>
 </html>
