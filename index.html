@@ -743,11 +743,7 @@
       return Math.min(5, Math.max(1, Math.round(d)));
     }
 
-    function getModuleDifficulty(mod) {
-      const d = Number(mod && mod.difficulty);
-      if (!Number.isFinite(d)) return mod && mod.difficult ? 4 : 2;
-      return Math.min(5, Math.max(1, Math.round(d)));
-    }
+  
 
     function getFinishBeforeExamDays(customObj, fallbackDays, examDayVal) {
       const examDay = Math.max(1, Math.round(Number(examDayVal ?? 20)));
@@ -1805,7 +1801,6 @@
               <button id="saveNewMatBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">${isAr ? "حفظ" : "Enregistrer"}</button>
             </div>
           ` : ""}
-```[cite: 8]
 
 
 
