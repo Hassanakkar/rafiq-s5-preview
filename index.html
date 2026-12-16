@@ -36,6 +36,67 @@
       border-color: #1e293b;
       box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.4);
     }
+      @media (max-width: 640px) {
+      #headerActionsRow {
+        display: grid !important;
+        grid-template-columns: 1fr auto;
+        grid-template-areas:
+          "account lang"
+          "notif messages";
+        align-items: center;
+        row-gap: 0.7rem;
+        column-gap: 0.75rem;
+      }
+      #headerAccountArea {
+        grid-area: account;
+        justify-self: start;
+      }
+      #headerLangToggle {
+        grid-area: lang;
+        justify-self: end;
+      }
+      #headerNotifGroup {
+        display: contents !important;
+      }
+      #headerNotifBtn {
+        grid-area: notif;
+        justify-self: start;
+      }
+      #headerMessagesBtn {
+        grid-area: messages;
+        justify-self: end;
+        padding: 0.4rem 0.72rem !important;
+        font-size: 11px !important;
+      }
+      #sectionsNavBar {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.45rem !important;
+        padding: 0.75rem !important;
+        border-radius: 1.35rem;
+        background: rgba(255, 255, 255, 0.92);
+        border: 1px solid rgba(226, 232, 240, 0.9);
+      }
+      .dark #sectionsNavBar {
+        background: rgba(15, 23, 42, 0.9);
+        border-color: rgba(51, 65, 85, 0.9);
+      }
+      #sectionsNavBar .sec-tab,
+      #sectionsNavBar .top-action-btn {
+        width: 100%;
+        justify-content: center;
+        padding: 0.5rem 0.35rem !important;
+        font-size: 11.5px !important;
+      }
+      #sectionsNavBar [data-nav="search"] {
+        grid-column: 1 / -1;
+        justify-self: center;
+        width: auto !important;
+        min-width: 145px;
+        margin-top: 0.25rem;
+      }
+    }
+
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors">
@@ -60,13 +121,15 @@
       </div>
 
       <!-- صف الأدوات: Connexion في اليسار، مبدّل اللغة AR/FR في الوسط، وNotifications في اليمين -->
-      <div class="flex items-center justify-between gap-2 sm:gap-3 pt-1 border-t border-slate-100 dark:border-slate-800 flex-wrap" dir="ltr">
-        <button data-nav="login" type="button" class="top-action-btn px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
-          <span>🔐</span>
-          <span id="loginBtnLabel">Connexion</span>
-        </button>
+      <div id="headerActionsRow" class="flex items-center justify-between gap-2 sm:gap-3 pt-1 border-t border-slate-100 dark:border-slate-800 flex-wrap" dir="ltr">
+        <div id="headerAccountArea">
+          <button data-nav="login" type="button" class="top-action-btn px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+            <span>🔐</span>
+            <span id="loginBtnLabel">Connexion</span>
+          </button>
+        </div>
 
-        <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" aria-label="Langue du site">
+        <div id="headerLangToggle" class="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" aria-label="Langue du site">
           <button id="langBtnFr" type="button" data-lang="fr" class="lang-switch-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition cursor-pointer">
             FR
           </button>
@@ -75,14 +138,14 @@
           </button>
         </div>
 
-          <div class="flex items-center gap-2">
-          <button data-nav="notifications" type="button" class="top-action-btn relative px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+        <div id="headerNotifGroup" class="flex items-center gap-2">
+          <button id="headerNotifBtn" data-nav="notifications" type="button" class="top-action-btn relative px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
             <span>🔔</span>
             <span id="notifBtnLabel">Notifications</span>
             <span id="notifBadge" class="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">1</span>
           </button>
 
-          <button data-nav="messages" type="button" class="top-action-btn px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+          <button id="headerMessagesBtn" data-nav="messages" type="button" class="top-action-btn px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
             <span>💬</span>
             <span id="messagesBtnLabel">الرسائل</span>
           </button>
@@ -1317,8 +1380,18 @@
 
       const box = document.getElementById("mainContentContainer");
       const sec = state.activeSection;
-      if (sec === "none") { box.innerHTML = ""; return; }
+      const isMobile = window.innerWidth <= 640;
+
+      if (sec === "none") {
+        if (isMobile) {
+          renderNotificationsView(box);
+        } else {
+          box.innerHTML = "";
+        }
+        return;
+      }
       if (sec === "messages") { renderMessagesOnlyView(box); return; }
+
       if (sec === "planning") renderPlanningView(box);
 
       else if (sec === "cours") renderCoursView(box);
